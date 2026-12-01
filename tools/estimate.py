@@ -45,8 +45,12 @@ FAMILIES = {
     # 문항별 배점만 반영 (어려운 문항 정보 없음)
     "itm": dict(lo=[0.1, 0.1], hi=[80, 80]),
     "itm2": dict(lo=[0.05, 0.1, 0.1, 0.1, 0.1], hi=[0.95, 80, 80, 80, 80]),
+    # 배점–난이도 상관 모형: 고배점 문항일수록 난이도가 높음 (logit(p) - gamma * z_v)
+    "itmw": dict(lo=[0.1, 0.1, 0.0], hi=[80, 80, 2.5]),
+    "itmw2": dict(lo=[0.05, 0.1, 0.1, 0.1, 0.1, 0.0], hi=[0.95, 80, 80, 80, 80, 2.5]),
 }
 _IRT = {}   # 미리 계산한 성분(어려운 문항 조합 × 일반 문항 틀린 개수)별 누적분포
+_ITMW = {}  # 배점-난이도 상관 모형 캐시
 
 
 def _irt_setup():
@@ -93,11 +97,24 @@ def _irt_weights(pw, d):
     return W / W.sum()
 
 
-def _beta_grid(a, b):
-    pg = _irt_setup()["pg"]
+def _beta_grid(a, b, pg=None):
+    if pg is None:
+        pg = _irt_setup()["pg"]
     lw = (a - 1) * np.log(pg) + (b - 1) * np.log1p(-pg)
     w = np.exp(lw - lw.max())
     return w / w.sum()
+
+
+def _itmw_setup():
+    key = tuple(CTX["values"])
+    if _ITMW.get("key") == key:
+        return _ITMW
+    vals = np.array(CTX["values"], float)
+    z = (vals - vals.mean()) / max(float(vals.std()), 0.1)
+    pg60 = (np.arange(60) + 0.5) / 60
+    _ITMW.update(key=key, vals=vals, z=z, pg60=pg60, logit60=np.log(pg60 / (1 - pg60)),
+                 coarse=np.linspace(0, 100, 201))
+    return _ITMW
 CTX = {}   # 객관식 과목 정보 (문항 수, 배점 표준편차)
 
 
@@ -144,6 +161,19 @@ def raw_cdf(fam, th, x):
             d = th[5] if fam == "irt2" else 0.0
             pw = w * _beta_grid(a1, b1) + (1 - w) * _beta_grid(a2, b2)
         return _irt_weights(pw, d) @ _irt_setup()["PHI"]
+    if fam in ("itmw", "itmw2"):
+        S = _itmw_setup()
+        pg = S["pg60"]
+        if fam == "itmw":
+            pw = _beta_grid(th[0], th[1], pg); gamma = th[2]
+        else:
+            w, a1, b1, a2, b2, gamma = th
+            pw = w * _beta_grid(a1, b1, pg) + (1 - w) * _beta_grid(a2, b2, pg)
+        p_mat = special.expit(S["logit60"][:, None] - gamma * S["z"][None, :])
+        mu = p_mat @ S["vals"]
+        sd = np.maximum(np.sqrt((p_mat * (1 - p_mat)) @ (S["vals"] ** 2)), 0.5)
+        cdf_coarse = pw @ special.ndtr((S["coarse"][None, :] - mu[:, None]) / sd[:, None])
+        return np.interp(x, S["coarse"], cdf_coarse)
     raise ValueError(fam)
 
 
@@ -180,7 +210,7 @@ class Model:
     def shape_dens(self):
         """봉우리 판단용 밀도. 문항 배점 모형은 점수가 띄엄띄엄(약 4점 간격)이라
         그대로 두면 점수마다 뾰족한 봉우리가 생김 → 2.5점 폭으로 부드럽게 편 뒤 판단."""
-        if self.fam in ("mcq", "mcq2", "irt", "irt2", "itm", "itm2"):
+        if self.fam in ("mcq", "mcq2", "irt", "irt2", "itm", "itm2", "itmw", "itmw2"):
             k = np.exp(-0.5 * (np.arange(-150, 151) * (FINE[1] - FINE[0]) / 2.5) ** 2)
             return np.convolve(self.dens, k / k.sum(), mode="same")
         return np.convolve(self.dens, np.ones(9) / 9, mode="same")
@@ -302,14 +332,41 @@ def build_pieces(spec, N, anchors):
     return pieces, groups
 
 
-# ------------------------------------------------------------ 우도
+# ------------------------------------------------------------ 우도 & 사전분포
+def logprior(fam, th):
+    """약한 정보성 사전분포: 극단적인 꼬리/U자/좁은 봉우리 과적합 억제."""
+    if fam == "skewnorm":
+        _, om, al = th
+        return -0.5 * ((math.log(om) - math.log(18.0)) / 0.7) ** 2 - math.log(om) - 0.5 * (al / 4.0) ** 2
+    if fam == "beta":
+        a, b, lo = th
+        return (-0.5 * ((math.log(a) - math.log(2.0)) / 1.0) ** 2 - math.log(a)
+                - 0.5 * ((math.log(b) - math.log(2.0)) / 1.0) ** 2 - math.log(b)
+                - 0.5 * (lo / 25.0) ** 2)
+    if fam == "mix2":
+        w, _, s1, _, s2 = th
+        return (math.log(w) + math.log(1 - w)
+                - 0.5 * ((math.log(s1) - math.log(12.0)) / 0.6) ** 2 - math.log(s1)
+                - 0.5 * ((math.log(s2) - math.log(12.0)) / 0.6) ** 2 - math.log(s2))
+    if fam in ("mcq", "itm", "irt", "itmw"):
+        lp = (-0.5 * ((math.log(th[0]) - math.log(3.0)) / 1.2) ** 2 - math.log(th[0])
+              - 0.5 * ((math.log(th[1]) - math.log(3.0)) / 1.2) ** 2 - math.log(th[1]))
+        return lp - 0.5 * (th[2] / 1.2) ** 2 if fam == "itmw" else lp
+    if fam in ("mcq2", "itm2", "irt2", "itmw2"):
+        lp = math.log(th[0]) + math.log(1 - th[0])
+        for x in th[1:5]:
+            lp += -0.5 * ((math.log(x) - math.log(3.0)) / 1.2) ** 2 - math.log(x)
+        return lp - 0.5 * (th[5] / 1.2) ** 2 if fam == "itmw2" else lp
+    return 0.0
+
+
 def loglik(spec, fam, th, N, anchors, pieces, groups):
     lo, hi = FAMILIES[fam]["lo"], FAMILIES[fam]["hi"]
     if any(t < a or t > b for t, a, b in zip(th, lo, hi)):
         return -np.inf
     if fam == "mix2" and th[1] <= th[3]:
         return -np.inf
-    if fam in ("mcq2", "irt2", "itm2") and th[1] / (th[1] + th[2]) >= th[3] / (th[3] + th[4]):
+    if fam in ("mcq2", "irt2", "itm2", "itmw2") and th[1] / (th[1] + th[2]) >= th[3] / (th[3] + th[4]):
         return -np.inf
     m = Model(fam, th)
     if not m.ok:
@@ -342,7 +399,7 @@ def loglik(spec, fam, th, N, anchors, pieces, groups):
         L += math.log(max(_binom_cdf(k, n_seg, p_in), 1e-300))
     for alo, ahi, blo, bhi in spec.get("cond_cmp", []):   # 예: 90점대 인원 > 80점대 인원
         L += math.log(max(_cmp_prob(m, alo, ahi, blo, bhi, pieces, groups), 1e-300))
-    return L
+    return L + logprior(fam, th)
 
 
 def c_lo(spec, a):
@@ -430,12 +487,12 @@ def run_family(spec, fam, n_keep=300, iters=6000, chains=6, quiet=False):
             (a1, b1), (a2, b2) = sorted(spec["peaks"], reverse=True)
             th[1], th[3] = RNG.uniform(a1, b1), RNG.uniform(a2, b2)
             th[2], th[4] = RNG.uniform(3, 12), RNG.uniform(3, 12)
-        if fam in ("itm2", "irt2") and spec.get("peaks"):   # 두 무리의 실력(정답률)을 봉우리 근처로
+        if fam in ("itm2", "irt2", "itmw2") and spec.get("peaks"):   # 두 무리의 실력(정답률)을 봉우리 근처로
             (a2, b2), (a1, b1) = sorted(spec["peaks"], reverse=True)   # 1번 무리 = 낮은 쪽
             m1, m2 = RNG.uniform(a1, b1 + 8) / 100, RNG.uniform(a2, b2 + 8) / 100
             k1, k2 = RNG.uniform(8, 60), RNG.uniform(8, 60)
             th[1], th[2], th[3], th[4] = m1 * k1, (1 - m1) * k1, m2 * k2, (1 - m2) * k2
-        if fam in ("mcq2", "irt2", "itm2") and th[1] / (th[1] + th[2]) >= th[3] / (th[3] + th[4]):
+        if fam in ("mcq2", "irt2", "itm2", "itmw2") and th[1] / (th[1] + th[2]) >= th[3] / (th[3] + th[4]):
             th[1:3], th[3:5] = th[3:5].copy(), th[1:3].copy()
         v = f(th)
         if np.isfinite(v):
@@ -459,8 +516,17 @@ def run_family(spec, fam, n_keep=300, iters=6000, chains=6, quiet=False):
     samples, lls = [], []
     d = len(lo)
     for c in range(chains):
+        if c == 0:
+            fc = f
+        else:
+            Nc, anc_c = realize_spec(spec, RNG, fixed=False)
+            pc_c, gr_c = build_pieces(spec, Nc, anc_c)
+            fc = lambda th, Nc=Nc, anc_c=anc_c, pc_c=pc_c, gr_c=gr_c: loglik(spec, fam, th, Nc, anc_c, pc_c, gr_c)
         th = opts[c % len(opts)][1].copy()
-        cur = f(th)
+        cur = fc(th)
+        if not np.isfinite(cur):
+            cur = f(th)
+            fc = f
         cov = np.diag(((hi - lo) * 0.01) ** 2)
         hist = []
         acc = 0
@@ -469,7 +535,7 @@ def run_family(spec, fam, n_keep=300, iters=6000, chains=6, quiet=False):
                 H = np.array(hist[-1500:])
                 cov = (2.38 ** 2 / d) * np.cov(H.T) + np.diag(((hi - lo) * 1e-4) ** 2)
             prop = RNG.multivariate_normal(th, cov)
-            v = f(prop)
+            v = fc(prop)
             if np.isfinite(v) and math.log(RNG.random()) < v - cur:
                 th, cur = prop, v
                 acc += 1
@@ -478,22 +544,42 @@ def run_family(spec, fam, n_keep=300, iters=6000, chains=6, quiet=False):
                 samples.append(th.copy()); lls.append(cur)
         best = max(best, max(lls) if lls else best)
     samples = np.array(samples); lls = np.array(lls)
-    pick = RNG.choice(len(samples), size=min(n_keep, len(samples)), replace=False)
     if not quiet:
-        print(f"    {fam:9s} maxLL={best:9.2f}  accept~{acc/iters:.2f}  kept={len(pick)}")
-    return dict(fam=fam, best=best, th=samples[pick], ll=lls[pick])
+        print(f"    {fam:9s} maxLL={best:9.2f}  accept~{acc/iters:.2f}  pool={len(samples)}")
+    return dict(fam=fam, best=best, th=samples, ll=lls)
+
+
+def _set_ctx(spec):
+    CTX.clear(); CTX.update(spec.get("mcq", {}))
+    if "values" not in CTX:
+        gv = grid_values(spec)
+        if gv:
+            CTX["values"] = gv
 
 
 def posterior(spec, quiet=False, iters=6000):
-    CTX.clear(); CTX.update(spec.get("mcq", {}))
+    _set_ctx(spec)
     fams = spec.get("families", ["skewnorm", "beta", "mix2"])
     res = [r for r in (run_family(spec, f, iters=iters, quiet=quiet) for f in fams) if r is not None]
-    top = max(r["best"] for r in res)
-    kept = [r for r in res if r["best"] >= top - 3.0]
+    N_spec = spec["N"] if isinstance(spec["N"], int) else spec["N"][2]
+    scores = [r["best"] - 0.5 * len(FAMILIES[r["fam"]]["lo"]) * math.log(N_spec) for r in res]
+    m_sc = max(scores)
+    ws = [math.exp(s - m_sc) for s in scores]
+    sw = sum(ws)
+    ws = [w / sw for w in ws]
+    kept = [(r, w) for r, w in zip(res, ws) if w >= 0.01]
+    sw = sum(w for _, w in kept)
+    kept = [(r, w / sw) for r, w in kept]
+    n_total = 300 * len(kept)
+    members = []
+    for r, w in kept:
+        n_f = max(10, round(n_total * w))
+        idx = RNG.choice(len(r["th"]), size=n_f, replace=n_f > len(r["th"]))
+        for th in r["th"][idx]:
+            members.append((r["fam"], th))
     if not quiet:
-        print("    kept families:", [r["fam"] for r in kept])
-    members = [(r["fam"], th) for r in kept for th in r["th"]]
-    return members, [r["fam"] for r in kept]
+        print("    kept families:", [(r["fam"], round(w, 3)) for r, w in kept])
+    return members, [r["fam"] for r, _ in kept]
 
 
 # ------------------------------------------------------------ 가상의 반 시뮬레이션
@@ -579,7 +665,7 @@ def xgrid(spec):
 
 
 def simulate(spec, members, D=40, want_cuts=(), seed=7):
-    CTX.clear(); CTX.update(spec.get("mcq", {}))
+    _set_ctx(spec)
     rng = np.random.default_rng(seed)
     X = xgrid(spec)
     disc = disc_of(spec)
@@ -645,6 +731,25 @@ def simulate(spec, members, D=40, want_cuts=(), seed=7):
                     break
                 for gi, g in enumerate(groups):
                     base[bad[:, None], g["idx"]] = allocate(rng, g["total"], mass[g["idx"]], len(bad), cond_by_group.get(gi))
+        if "mean" in spec and groups:
+            pm_mu = np.zeros(P)
+            pm_var = np.zeros(P)
+            for p_i, p in enumerate(pieces):
+                lo_p, hi_p = p["lo"], min(p["hi"], 100.0)
+                mask = (m.mids >= lo_p) & (m.mids <= hi_p)
+                if mask.any() and m.dens[mask].sum() > 0:
+                    w_p = m.dens[mask] / m.dens[mask].sum()
+                    mu_p = float(np.sum(w_p * m.mids[mask]))
+                    pm_mu[p_i] = mu_p
+                    pm_var[p_i] = float(np.sum(w_p * (m.mids[mask] - mu_p) ** 2))
+                else:
+                    pm_mu[p_i] = 0.5 * (lo_p + hi_p)
+            mu_dd = (base @ pm_mu) / N
+            var_dd = (base @ pm_var) / (N ** 2)
+            w_dd = np.exp(-0.5 * ((mu_dd - spec["mean"]) ** 2) / np.maximum(var_dd, 0.25))
+            if w_dd.sum() > 1e-12:
+                w_dd /= w_dd.sum()
+                base = base[rng.choice(D, size=D, replace=True, p=w_dd)]
         above0 = np.cumsum(base, axis=1) - base     # 각 구간 위쪽 인원
         # 점수 x별 등수
         rx = np.zeros((D, len(X)), np.int32)
@@ -713,7 +818,13 @@ def simulate(spec, members, D=40, want_cuts=(), seed=7):
                 u = rng.beta(n - j + 1, j)
                 plo, phi = pieces[pi]["lo"], min(pieces[pi]["hi"], 100)
                 Flo, Fhi = m.F(plo), m.F(phi)
-                cut_samples[k].append(float(m.inv(Flo + u * (Fhi - Flo))))
+                x = float(m.inv(Flo + u * (Fhi - Flo)))
+                if disc:
+                    if x >= disc["top"] - 1e-9:
+                        x = 100.0
+                    else:
+                        x = float(A[max(int(np.searchsorted(A, x + 1e-9, side="right")) - 1, 0)])
+                cut_samples[k].append(x)
         Ns.append(N)
     ranks = np.concatenate(ranks, axis=0)
     grades = np.concatenate(grades, axis=0)
@@ -743,7 +854,8 @@ SPECS = {
         ranks=[(95.1, 5, 1), (94.5, 8, 3), (79.1, 38, 2), (79.0, 40, 1)],   # 성적표: (점수, 석차, 동석차 수)
         # 실제 배점: 선택형 16문항(80점) + 단답형 4문항(20점)
         #   [4.4, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.0, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.6, 4.0, 5.0, 5.0, 6.0]
-        # 숨긴 컷 맞히기: 문항 배점 모형 3/3(평균 오차 5.4점) vs 연속 분포 모형 3/3(4.1점) → 연속 분포 유지
+        # 숨긴 컷 맞히기: 배점-난이도 상관 모형(itmw/itmw2)이 평균 오차 5.9점 (연속 분포 6.8점) → itmw/itmw2
+        families=["itmw", "itmw2"],
         why="1~4컷 확정 + 평균 57.0 + 94.5점 8등", est=[]),
     "2026-2mid-geometry": dict(
         items=[3.8, 4.1, 4.1, 4.4, 4.7, 4.7, 5, 5, 5.1, 5.4, 5.4, 5.5, 5.6, 5.6, 5.8, 5.8, 4.5, 4.5, 5.5, 5.5],
@@ -818,8 +930,8 @@ SPECS = {
         # 선택형 26문항 실제 배점 (3.4~4.2점, 합 100)
         mcq=dict(values=[3.6, 3.8, 3.8, 3.9, 3.9, 3.7, 4.0, 4.2, 4.2, 3.9, 3.9, 4.2, 4.0, 4.1,
                          4.1, 4.1, 4.1, 3.6, 3.8, 3.8, 3.5, 3.7, 3.8, 3.4, 3.5, 3.4], hard=[]),
-        families=["itm", "itm2"],
-        why="1컷 확정 + 평균 52 + 점수대 인원 6구간, 26문항 실제 배점 반영", est=[1, 2, 3]),
+        families=["itmw", "itmw2"],
+        why="1컷 확정 + 평균 52 + 점수대 인원 6구간, 26문항 실제 배점(배점-난이도 상관) 반영", est=[1, 2, 3]),
 }
 
 
