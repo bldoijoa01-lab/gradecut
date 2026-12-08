@@ -1646,6 +1646,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const fd = fin.diff || { dx: 0, w: 8, k: 1 }, mu = parseFloat(mid.avg) || 55;
     // 기말 x점 = 중간 눈금으로 환산하면 mu + (x − dx − mu)/k 점 (기말이 dx점 쉬우면 같은 점수의 값이 낮아짐)
     const x = parse(fin.my).n, at = d0 => simAt(mid, Math.max(0, Math.min(100, mu + (x - d0 - mu) / fd.k)));
+    if (fin.perfect && x >= 99.95) return { mc: 1, lo: 1, hi: 1, N, real: false, tie: fin.perfect, fd: fin.diff || null };   // 만점자 수를 아는 경우: 100점이면 공동 1등
     const c = at(fd.dx), best = at(fd.dx - fd.w), worst = at(fd.dx + fd.w); if (!c || !best || !worst) return null;
     const r = v => Math.max(1, Math.min(N, v));
     return { mc: r(c.mid), lo: r(best.mid), hi: r(worst.mid), N, real: false, fd: fin.diff || null };
@@ -1665,7 +1666,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const rng = (lo, hi) => lo === hi ? `${lo}등` : `${lo}~${hi}등`;
     if (!sg) return `<div class="finhero">${ins}<p class="sem-f">${parse(midv.my) ? "중간 분포 정보가 없어서 학기말 확률을 계산할 수 없어요." : "중간 점수를 넣으면 학기말 1등급 확률이 나와요."}</p></div>`;
     const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${Math.abs(fr.fd.dx)}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
-    const rk = [fr ? `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등 (${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)})` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
+    const rk = [fr ? fr.tie ? `이번 기말 1등 (100점 ${fr.tie}명 동석차) · ${fr.N}명 중 상위 ${pctOf(fr.tie, fr.N)}` : `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등${fr.lo !== fr.hi ? ` (${fr.real ? "동석차 " : "범위 "}${rng(fr.lo, fr.hi)})` : ""} · ${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
     const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: true });
     return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
       <p class="fh-ref">참고용 · ${rk}</p>

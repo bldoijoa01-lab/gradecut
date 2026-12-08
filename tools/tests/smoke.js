@@ -253,7 +253,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     const h = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); const q = s => r.querySelector(s); const big = q('.finhero .sp-big b'); return { a: big?.innerText, ins: [...r.querySelectorAll('.finhero .semin label')].map(l => l.innerText.replace(/\s+/g, ' ')).join('|'), bar: !!q('.finhero .sp-bar'), t: r.innerText, tc: r.textContent, sz: big && parseFloat(getComputedStyle(big).fontSize) }; });
     check('기말 컷 없음: 학기말 1등급 확률(%)이 큰 숫자로 + 확률 막대', /^(\d+%|99% 이상|1% 미만)$/.test((h.a || '').replace(/\s+/g, ' ').trim()) && h.sz >= 30 && h.bar, `${h.a} / ${h.sz}px / bar ${h.bar}`);
     check('기말 탭에서 중간 점수·수행 점수를 같이 고칠 수 있음', /중간 점수/.test(h.ins) && /수행/.test(h.ins), h.ins);
-    check('기말 컷 없음: 등수·범위는 접힌 근거 안에, 불필요한 \'?\'·빈 컷 박스는 숨김', /이번 기말 약 \d+등 \(227명 중 상위/.test(h.tc) && /학기말 약 \d+등/.test(h.tc) && !/아직 등급컷이 없어요/.test(h.t) && !/기말\s*\?/.test(h.t) && !/기말이 승부처|기말에서 (크게|충분히|한 번)/.test(h.t), h.t.slice(0, 200).replace(/\n/g, ' '));
+    check('기말 컷 없음: 등수·범위는 접힌 근거 안에, 불필요한 \'?\'·빈 컷 박스는 숨김', /이번 기말 약 \d+등 \(범위 \d+~\d+등\) · 227명 중 상위/.test(h.tc) && /학기말 약 \d+등/.test(h.tc) && !/아직 등급컷이 없어요/.test(h.t) && !/기말\s*\?/.test(h.t) && !/기말이 승부처|기말에서 (크게|충분히|한 번)/.test(h.t), h.t.slice(0, 200).replace(/\n/g, ' '));
     check('기말 컷 없음 화면 콘솔 오류 없음', !p.errs.length, p.errs.join(' / '));
     await p.context().close();
   }
