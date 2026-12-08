@@ -10,10 +10,12 @@ const results = [];
 const check = (name, ok, info = '') => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? '✓' : '✗'} ${name}${info ? ' — ' + info : ''}`); };
 
 // 새 페이지: 저장값을 깨끗이 하고 원하는 값만 넣음
-async function open(b, { width = 375, store = {}, scheme = 'light', reduce = 'no-preference', url = '' } = {}) {
+// prep: true → 기말 과목이 아직 없는 '준비 중' 상태로 열기 (기말 목표 계산기 점검용. 실제 cuts.json엔 기말 과목이 들어 있음)
+async function open(b, { width = 375, store = {}, scheme = 'light', reduce = 'no-preference', url = '', prep = false } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: reduce, acceptDownloads: true });
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message));
+  if (prep) await p.route('**/cuts.json', async r => { const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'cuts.json'), 'utf8')); j.subjects = j.subjects.filter(x => !/기말$/.test(x.exam)); await r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }); });
   await p.addInitScript(s => { if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', 1); localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } }, store);
   await p.goto(BASE + url); await p.waitForSelector(url.includes('updates') ? '.day' : '.row', { state: 'attached' });
   return p;
@@ -94,7 +96,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
 
   // 3d. 화법과 언어: 수행에서 감점된 다른 학생(자수)을 입력하면 기말 계산기(학기말 등급 목표)에 반영
   {
-    const p = await open(b, { reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-hwaeon': '62' }) } });
+    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-hwaeon': '62' }) } });
     await p.click('.chip.soon'); await p.waitForSelector('.sem'); await p.waitForTimeout(700);
     const need = async () => { const t = await p.evaluate(() => [...document.querySelectorAll('.row')].find(e => e.innerText.includes('화법')).querySelector('.need .nb').innerText); return +(t.match(/약\s*(\d+)등/) || [])[1]; };
     check('기말 계산기: 화법과 언어에만 수행 감점 입력칸(과목 하나)', (await p.$$('.penbox')).length === 1);
@@ -119,7 +121,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
 
   // 3f. 작전표: 목표 평균 등급 → 과목별 기말 목표 등수와 효율 순서
   {
-    const p = await open(b, { reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-calc': '79.1', '2026-2mid-english': '76.5', '2026-2mid-hwaeon': '62' }) } });
+    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-calc': '79.1', '2026-2mid-english': '76.5', '2026-2mid-hwaeon': '62' }) } });
     await p.click('.chip.soon'); await p.waitForSelector('.plan'); await p.waitForTimeout(500);
     check('작전표: 처음엔 안내만(결과 없음)', (await p.$$('.plan-tbl')).length === 0);
     await p.fill('[data-score="plan-t"]', '1.9'); await p.press('[data-score="plan-t"]', 'Enter'); await p.waitForTimeout(200);
@@ -134,7 +136,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
 
   // 3g. 작전표: 과목별 목표 학기말 등급 (평균 목표 없이도)
   {
-    const p = await open(b, { reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-calc': '79.1', '2026-2mid-english': '76.5', '2026-2mid-hwaeon': '62' }) } });
+    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-calc': '79.1', '2026-2mid-english': '76.5', '2026-2mid-hwaeon': '62' }) } });
     await p.click('.chip.soon'); await p.waitForSelector('.plan'); await p.waitForTimeout(500);
     await p.click('#planGo'); await p.waitForTimeout(300);
     check('작전표: 아무 목표도 없으면 안내', /하나 이상 정해 주세요/.test(await p.$eval('#status', e => e.innerText)) && (await p.$$('.plan-tbl')).length === 0);
@@ -151,7 +153,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   // 3h. 지난 학기 기준선: 지난 학기 등수를 이번 학기 숫자로 옮겨 비교 (예측 확률은 그대로)
   {
     const E = '2026-2mid-english';
-    const p = await open(b, { reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ [E]: '83.9' }) } });
+    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ [E]: '83.9' }) } });
     await p.click('.chip.soon'); await p.waitForSelector('.base'); await p.waitForTimeout(400);
     const prob = () => p.evaluate(id => { const r = document.getElementById('my-' + id)?.closest('.row') || [...document.querySelectorAll('.row')].find(e => e.innerText.includes('영어')); return r.querySelector('.sp-big b')?.innerText; }, E);
     const before = await prob();
@@ -174,7 +176,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   // 3i. 누적 내신 계산기: 목표 누적 평균 → 이번 학기에 필요한 평균 등급
   {
     const E = '2026-2mid-english';
-    const p = await open(b, { reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ [E]: '83.9' }) } });
+    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ [E]: '83.9' }) } });
     await p.click('.chip.soon'); await p.waitForSelector('.cum'); await p.waitForTimeout(400);
     check('누적 내신: 처음엔 접혀 있음', await p.$eval('.cum', e => !e.open));
     await p.click('.cum > summary'); await p.waitForTimeout(200);
@@ -203,7 +205,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
 
   // 5. 기말 목표 계산기
   {
-    const p = await open(b, { store: { 'gradecut-my-electives': '[]', 'gradecut-my-scores': scores({ '2026-2mid-calc': '80' }) } });
+    const p = await open(b, { prep: true, store: { 'gradecut-my-electives': '[]', 'gradecut-my-scores': scores({ '2026-2mid-calc': '80' }) } });
     check('기말 배너 보임', await p.$eval('#promo', e => !e.hidden));
     await p.click('#promo [data-goexam]'); await p.waitForSelector('.sem');
     const R = '.row:nth-of-type(3)';   // 기말 탭: soonhead(1) · 작전표(2) 다음이 첫 과목 행
@@ -232,6 +234,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   {
     const ctx = await b.newContext({ viewport: { width: 375, height: 900 } }); const p = await ctx.newPage();
     const j = JSON.parse(JSON.stringify(cuts)); const m = j.subjects.find(s => s.id === '2026-2mid-calc');
+    j.subjects = j.subjects.filter(x => x.id !== '2026-2fin-calc');   // 실제 cuts.json에 이미 빈 기말 칸이 있으므로 가짜 점수 칸으로 바꿔 넣음
     j.subjects.push({ ...m, id: '2026-2fin-calc', exam: '2026 2학기 기말' });
     await p.route('**/cuts.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }));
     await p.addInitScript(s => { localStorage.setItem('gradecut-my-electives', '[]'); localStorage.setItem('gradecut-my-scores', s); }, scores({ '2026-2mid-calc': '70', '2026-2fin-calc': '90' }));
