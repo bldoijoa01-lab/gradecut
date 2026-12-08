@@ -395,7 +395,7 @@ h1 span{color:var(--omr)}
 .fh.off .sub{color:var(--muted)}
 .sem-how{margin-top:8px}
 .sem-how summary{cursor:pointer;font-size:.78rem;color:var(--muted)}
-.fh-note{margin:6px 2px 0;font-size:.75rem;color:var(--muted);line-height:1.5}
+.fh-note{margin:6px 2px 0;font-size:.78rem;color:var(--muted);line-height:1.6}
 .cmp{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px}
 .cmp span{display:flex;flex-direction:column;line-height:1.3}
 .cmp span small{font-size:.7rem;color:var(--muted)}
@@ -1369,10 +1369,10 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (top === 3) return "🌱 4등급권이에요. 한 번에 뒤집긴 어려워도 기말에서 올릴 여지는 있어요.";
     return over ? "🧗 4등급 아래 자리예요. 성적표가 나오면 정확한 자리를 확인해 봐요." : "🧗 기말에서 많이 올려야 해요. 아래 '등급별 기말 목표'에서 필요한 등수를 확인해 봐요.";
   }
-  const gpBlock = (gp, key) => {
+  const gpBlock = (gp, key, compact = false) => {
     const top = topGrade(gp);
-    return `<div class="sp-big"><b${cntAttr(gp[0], "semp-" + (key || ""))}>${pctTxt(gp[0])}</b><span>학기말 1등급 확률${top > 0 ? ` · 가장 유력한 건 ${top + 1}등급 (${pctTxt(gp[top])})` : ""}</span></div>
-
+    const big = compact ? "" : `<div class="sp-big"><b${cntAttr(gp[0], "semp-" + (key || ""))}>${pctTxt(gp[0])}</b><span>학기말 1등급 확률${top > 0 ? ` · 가장 유력한 건 ${top + 1}등급 (${pctTxt(gp[top])})` : ""}</span></div>`;
+    return `${big}
       <div class="sp-bar" aria-hidden="true">${gp.map((p, k) => `<i class="g${k + 1}" data-mv="semb-${esc(key || "")}-${k}" style="width:${p >= 0.005 ? p * 100 : 0}%"></i>`).join("")}</div>
       <p class="sp-leg">${gp.map((p, k) => p >= 0.005 ? `<span class="g${k + 1}">${k + 1}등급 ${pctTxt(p)}</span>` : "").join("")}</p>`;
   };
@@ -1487,6 +1487,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   const pctTxt = p => p >= 0.995 ? "99% 이상" : p > 0 && p < 0.01 ? "1% 미만" : Math.round(p * 100) + "%";
   function probHtml(mid, fin, fx, guessed, pstr) {
     const r = semGp(mid, fin, fx, pstr); if (!r) return "";
+    if (mid.compact) return `<div class="sp">${gpBlock(r.gp, mid.id, true)}
+      <p class="rawme">학기말 원점수 <b>${num(r.raw)}</b>점 <small>중간 ${esc(r.m.raw)}×25% + 기말 ${num(fx)}×25% + 수행 ${num(r.perf)}</small></p></div>`;
     return `<div class="sp"><p class="sp-h">${guessed ? "기말도 중간과 같은 " : "기말 "}<b>${num(fx)}</b>점이면</p>
       ${gpBlock(r.gp, mid.id)}${semRkHtml(r.rk, r.N)}
       <p class="rawme">학기말 원점수 <b>${num(r.raw)}</b>점 <small>참고용 · 중간 ${esc(r.m.raw)}×25% + 기말 ${num(fx)}×25% + 수행 ${num(r.perf)}</small></p></div>`;
@@ -1602,6 +1604,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const mid = midOf(fin); if (!mid || !parse(fin.my)) return "";
     if (!parse(mid.my)) return `<p class="cmp-n">중간 점수도 넣으면 중간 → 기말 변화를 보여줘요.</p>`;
     const gm = gradeInfo(mid), gf = gradeInfo(fin), rm = rankOf(mid), rf = rankOf(fin);
+    if (!gf && !rf) return "";   // 기말 컷이 없으면 '?'만 보여서 숨김 (이번 기말 등수 칸이 대신함)
     const side = (lab, g, r) => `<span><small>${lab}</small><b>${g ? g.n + (g.below ? "↓" : "") + "등급" : "?"}</b>${r && r.rank && !r.below ? `<small>약 ${r.rank}등 · 상위 ${Math.max(0.1, r.frac * 100) < 10 ? (r.frac * 100).toFixed(1) : Math.round(r.frac * 100)}%</small>` : ""}</span>`;
     let delta = "";
     if (rm && rf && !rm.below && !rf.below && rm.frac != null && rf.frac != null) {
@@ -1654,7 +1657,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       t2 = `<div class="fh fh2"><span class="lab">학기말 예상 등수</span><b class="big">${sg.rk.mid}<em>등</em></b><span class="sub">${sg.N}명 중 상위 ${pctOf(sg.rk.mid, sg.N)}</span><span class="sub2">범위 ${rng(sg.rk.lo, sg.rk.hi)}</span><span class="gb g${top + 1}">${esc(gl)}</span></div>`;
     } else t2 = `<div class="fh fh2 off"><span class="lab">학기말 예상 등수</span><b class="big">–</b><span class="sub">${parse(midv.my) ? "중간 분포 정보가 없어요" : "중간 탭에서 중간 점수를 넣어 주세요"}</span></div>`;
     const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${fr.fd.dx}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
-    return `<div class="finhero"><div class="fhs">${t1}${t2}</div>${why ? `<p class="fh-note">${why}</p>` : ""}</div>`;
+    const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: examOver(fin) });
+    return `<div class="finhero"><div class="fhs">${t1}${t2}</div><details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
   }
   // 기말 데이터가 들어온 뒤: 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상
   function semRow(fin) {
@@ -1662,7 +1666,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const mid = docs.find(x => x.exam === midExam && x.subject === fin.subject); if (!mid) return "";
     // 기말 컷을 아직 계산하지 않았으면(분포 없음) 준비 중 계산기처럼 '기말이 중간과 비슷하다'고 보고 계산
     const finUse = binsOf(fin) ? fin : null;
-    return `<div class="semin">${perfIn(mid)}</div>${penIn(mid)}` + semHtml({ ...mid, my: myScore(mid.id), hideNeeds: examOver(fin) }, finUse, fin.my, true, rawOf(perfKey(mid)));
+    return `<div class="semin">${perfIn(mid)}</div>${penIn(mid)}` + semHtml({ ...mid, my: myScore(mid.id), hideNeeds: examOver(fin), compact: !!parse(fin.my) }, finUse, fin.my, !parse(fin.my), rawOf(perfKey(mid)));
   }
 
   const exams = () => [...new Set(docs.map(d => d.exam))].sort().reverse();
@@ -1814,7 +1818,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     $("rows").innerHTML = rows.map((d, ri) => {
       const cuts = d.c || [];
       const noCut = !cuts.some(v => String(v || "").trim());
-      const cells = noCut ? `<div class="nocut">아직 등급컷이 없어요</div>` : [0, 1, 2, 3].map(i => {
+      const cells = noCut ? (PAIR[d.exam] && parse(d.my) ? "" : `<div class="nocut">아직 등급컷이 없어요</div>`) : [0, 1, 2, 3].map(i => {
         const p = parse(cuts[i]);
         return `<div class="cell"><i>${i + 1}컷</i>${p ? (p.unsure
           ? (() => { const r = d.cut_ranges && d.cut_ranges[i + 1];

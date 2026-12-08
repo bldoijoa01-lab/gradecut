@@ -251,7 +251,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     const h = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); const q = s => r.querySelector(s); return { a: q('.fh1 .big')?.innerText, b: q('.fh2 .big')?.innerText, t: r.innerText, sz: q('.fh1 .big') && parseFloat(getComputedStyle(q('.fh1 .big')).fontSize) }; });
     check('기말 컷 없음: 이번 기말 등수·학기말 등수가 큰 숫자로', /^\d+등$/.test((h.a || '').replace(/\s/g, '')) && /^\d+등$/.test((h.b || '').replace(/\s/g, '')) && h.sz >= 30, `${h.a} / ${h.b} / ${h.sz}px`);
     check('기말 컷 없음: 상위 %·범위·등급 확률 표시', /227명 중 상위/.test(h.t) && /범위 \d+~\d+등/.test(h.t) && /\d등급 /.test(h.t));
-    check('기말 컷 없음: 학기말 등급 확률·예상 학기말 등수', /학기말 1등급 확률/.test(h.t) && /예상 학기말 등수/.test(h.t));
+    check('기말 컷 없음: 학기말 예상 등수 칸 + 등급 확률 막대, 불필요한 \'?\'·빈 컷 박스는 숨김', /학기말 예상 등수/.test(h.t) && /1등급 \d+%|1등급 99% 이상/.test(h.t) && !/아직 등급컷이 없어요/.test(h.t) && !/기말\s*\?/.test(h.t), h.t.slice(0, 200).replace(/\n/g, ' '));
     check('기말 컷 없음 화면 콘솔 오류 없음', !p.errs.length, p.errs.join(' / '));
     await p.context().close();
   }
@@ -266,7 +266,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
       await p.addInitScript(s => { localStorage.setItem('gradecut-my-electives', '[]'); localStorage.setItem('gradecut-my-scores', s); }, scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '90' }));
       await p.goto(BASE); await p.waitForSelector('.row', { state: 'attached' });
       await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(500);
-      const t = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); return r.querySelector('.finhero').innerText; });
+      const t = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); return r.querySelector('.finhero').textContent; });
       const n = +t.match(/(\d+)\s*등/)[1]; const err = p.errs.join(' / '); await ctx.close(); return { n, t, err };
     };
     const base = await run(null), easy = await run({ dx: 10, w: 5, k: 1, why: '테스트' }), hard = await run({ dx: -10, w: 5, k: 1, why: '테스트' });
