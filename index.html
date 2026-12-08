@@ -385,6 +385,7 @@ h1 span{color:var(--omr)}
 .fhs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fh{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border:1px solid var(--rule);border-radius:14px;text-align:center}
 .finhero .sp{margin-top:14px}
+.fh-ref{margin:6px 0 2px;font-size:.74rem;color:var(--muted);word-break:keep-all}
 .fh1{border-color:var(--me)}
 .fh2{border-color:var(--omr)}
 .fh .lab{font-size:.78rem;font-weight:700}
@@ -1667,7 +1668,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const rk = [fr ? `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등 (${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)})` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
     const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: true });
     return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
-      <details class="sem-how"><summary>계산 근거·방법 보기</summary><p class="fh-note">${rk}</p>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
+      <p class="fh-ref">참고용 · ${rk}</p>
+      <details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
   }
   // 기말 데이터가 들어온 뒤: 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상
   function semRow(fin) {
