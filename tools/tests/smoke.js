@@ -255,6 +255,25 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     await p.context().close();
   }
 
+  // 6c. 시험지 비교로 정한 기말 난이도(diff)가 예상에 반영됨: 기말이 쉽다고 할수록 같은 점수의 이번 기말 등수가 밀림
+  {
+    const run = async diff => {
+      const ctx = await b.newContext({ viewport: { width: 375, height: 900 } }); const p = await ctx.newPage(); p.errs = [];
+      p.on('pageerror', e => p.errs.push(e.message));
+      const j = JSON.parse(JSON.stringify(cuts)); const f = j.subjects.find(s => s.id === '2026-2fin-calc'); if (diff) f.diff = diff; else delete f.diff;
+      await p.route('**/cuts.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }));
+      await p.addInitScript(s => { localStorage.setItem('gradecut-my-electives', '[]'); localStorage.setItem('gradecut-my-scores', s); }, scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '90' }));
+      await p.goto(BASE); await p.waitForSelector('.row', { state: 'attached' });
+      await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(500);
+      const t = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); return r.querySelector('.finrank').innerText; });
+      const n = +t.match(/약 (\d+)등/)[1]; const err = p.errs.join(' / '); await ctx.close(); return { n, t, err };
+    };
+    const base = await run(null), easy = await run({ dx: 10, w: 5, k: 1, why: '테스트' }), hard = await run({ dx: -10, w: 5, k: 1, why: '테스트' });
+    check('난이도 보정: 기말이 쉬울수록 같은 점수의 기말 등수가 뒤로', easy.n > base.n && base.n > hard.n, `쉬움 ${easy.n} · 기본 ${base.n} · 어려움 ${hard.n}`);
+    check('난이도 보정: 근거 문구가 보임', /테스트/.test(easy.t));
+    check('난이도 보정 화면 콘솔 오류 없음', !base.err && !easy.err && !hard.err, base.err + easy.err + hard.err);
+  }
+
   // 7. 다른 기기로 옮기기·테마·추정 숨김
   {
     const p = await open(b, { store: { 'gradecut-my-electives': sel(['경제']), 'gradecut-my-scores': scores({ '2026-2mid-calc': '77' }) } });

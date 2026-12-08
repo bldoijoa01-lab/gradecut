@@ -1204,7 +1204,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   }
   function semModel(mid, fin) {
     const pen = penOf(mid);
-    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
+    const fd = !fin && mid.fdiff ? mid.fdiff : null;   // 시험지 비교로 정한 기말 난이도(없으면 -8·0·+8점과 0.75·1·1.25배를 똑같이 섞음)
+    const shifts = fin ? [0] : fd ? [fd.dx - fd.w, fd.dx, fd.dx + fd.w] : SHIFTS, scales = fin ? [1] : fd ? [fd.k * 0.88, fd.k, fd.k * 1.12] : SCALES;
+    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}` : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
     if (key in semCache) return semCache[key];
     const N = parseFloat(mid.n) || 0, im = invOf(mid), jf = fin ? invOf(fin) : im;
     if (!N || !im || !jf) return semCache[key] = null;
@@ -1221,19 +1223,19 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     for (const rho of RHOS) {
       const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS);
       for (let i = 0; i < DRAWS; i++) Y[i] = jf(Phi(rho * Z1[i] + c * Z3[i]));
-      for (const dx of fin ? [0] : SHIFTS) for (const k of fin ? [1] : SCALES) {
+      for (const dx of shifts) for (const k of scales) {
         const s = new Float64Array(DRAWS);
         for (let i = 0; i < DRAWS; i++) s[i] = X[i] + Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx)) - (i < kpen ? sh : 0);
         sets.push({ s: s.sort(), rho, dx, k });
       }
     }
     // 기말에서 x점 이상인 인원 (난이도 차이 없고 퍼짐이 k배일 때) → '기말 몇 등 안'으로 바꿀 때 씀
-    const above = (x, k = 1) => { const y = mu + (x - mu) / k;
+    const k0 = scales[1], above = (x, k = k0) => { const y = mu + (x - mu) / k;
       return N * fb.reduce((a, b) => a + (y <= b.lo ? b.n : y < b.lo + 5 ? b.n * (b.lo + 5 - y) / 5 : 0), 0) / ft; };
     // 기말 r등 자리의 점수 (난이도 차이 없고 퍼짐 그대로일 때): above(x) = r 인 x
     const scoreAtRank = rr => { let a = 0, b = 100; if (above(0) <= rr) return 0;
       for (let i = 0; i < 40; i++) { const c = (a + b) / 2; if (above(c) > rr) a = c; else b = c; } return (a + b) / 2; };
-    return semCache[key] = { key, sets, N, mu, above, scoreAtRank, R: [0.10, 0.34, 0.66, 0.90].map(q => Math.floor(q * N + 0.5)) };
+    return semCache[key] = { key, sets, N, mu, above, scoreAtRank, shifts, scales, dxc: shifts[1], fd, R: [0.10, 0.34, 0.66, 0.90].map(q => Math.floor(q * N + 0.5)) };
   }
   function semP(set, s) {
     let a = 0, b = set.length;
@@ -1292,7 +1294,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       return Math.ceil(b);
     };
     const pick = fn => M.sets.filter(fn);
-    const rankAt = (x, k = 1) => Math.max(1, Math.round(M.above(x, k)));
+    const rankAt = (x, k = M.scales[1]) => Math.max(1, Math.round(M.above(x, k)));
     const nk = M.key + "|" + (m.n + adj);
     const need = needCache[nk] || (needCache[nk] = [0, 1, 2, 3].map(g => {
       const from = needOf(g, M.sets);
@@ -1300,15 +1302,15 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       if (from === 0) return { g, from };
       // 등수: 난이도 차이 0인 경우에서, 관계(상관)·퍼짐마다 따로 구해 범위로 (등수는 난이도와 상관없음)
       const rk = [];
-      for (const r of RHOS) for (const k of fin ? [1] : SCALES) {
-        const v = needOf(g, pick(x => x.rho === r && x.dx === 0 && x.k === k)); rk.push(v === null ? 1 : rankAt(v, k));
+      for (const r of RHOS) for (const k of M.scales) {
+        const v = needOf(g, pick(x => x.rho === r && x.dx === M.dxc && x.k === k)); rk.push(v === null ? 1 : rankAt(v, k));
       }
-      const rank = (v => v === null ? 1 : rankAt(v))(needOf(g, pick(x => x.dx === 0 && x.k === 1)));
+      const rank = (v => v === null ? 1 : rankAt(v))(needOf(g, pick(x => x.dx === M.dxc && x.k === M.scales[1])));
       // 점수: 난이도·퍼짐 경우마다 구한 필요 점수의 최소~최대 (기말 데이터가 있으면 범위 없음)
       let sr = null;
       if (!fin) {
         const v = [];
-        for (const dx of SHIFTS) for (const k of SCALES) v.push(needOf(g, pick(x => x.dx === dx && x.k === k)));
+        for (const dx of M.shifts) for (const k of M.scales) v.push(needOf(g, pick(x => x.dx === dx && x.k === k)));
         const ok = v.filter(x => x !== null);
         sr = [ok.length ? Math.min(...ok) : null, v.includes(null) ? null : Math.max(...ok)];
       }
@@ -1319,7 +1321,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const myRaw = f ? perf + (m.n + f.n) / 4 : null;
     return { M, m, f, p, pBad, gp, need, perf, myRaw };
   }
-  const semNote = (fin, mid) => { const pn = penOf(mid); return `'기말 몇 등 안'은 학기말에 그 등급 이상일 확률이 50%를 넘는 기말 등수예요. 괄호 속 범위는 중간을 잘 본 사람이 기말도 잘 보는 정도(알 수 없어서 여러 경우를 섞음)에 따른 차이예요. ${fin ? "" : "기말 분포는 아직 몰라서 중간과 비슷한 모양이라고 보고, 점수 범위에는 기말이 중간보다 8점까지 쉽거나 어렵고, 점수가 25%까지 더 모이거나 퍼지는 경우를 넣었어요. "}${pn && pn.on ? `수행평가는 ${pn.n}명은 ${pn.d}점 깎였고 나머지는 모두 만점(50점)이라고 보고` : "수행평가는 다른 학생들은 모두 만점(50점)이라고 보고"}, 내 수행 점수만 넣어 계산해요(비워 두면 만점). 수행 1점은 중간+기말 합계 4점과 같아요.`; };
+  const semNote = (fin, mid) => { const pn = penOf(mid); return `'기말 몇 등 안'은 학기말에 그 등급 이상일 확률이 50%를 넘는 기말 등수예요. 괄호 속 범위는 중간을 잘 본 사람이 기말도 잘 보는 정도(알 수 없어서 여러 경우를 섞음)에 따른 차이예요. ${fin ? "" : mid && mid.fdiff ? `기말 분포는 아직 몰라서 중간과 비슷한 모양에서 출발하되, 시험지를 비교해(${mid.fdiff.why}) 기말이 중간보다 약 ${mid.fdiff.dx}점 ${mid.fdiff.dx >= 0 ? "쉽고" : "어렵고"} 점수가 ${mid.fdiff.k < 1 ? "더 모인다" : mid.fdiff.k > 1 ? "더 퍼진다" : "비슷하게 퍼진다"}고 보았어요(난이도 불확실성 ±${mid.fdiff.w}점은 섞어 둠). ` : "기말 분포는 아직 몰라서 중간과 비슷한 모양이라고 보고, 점수 범위에는 기말이 중간보다 8점까지 쉽거나 어렵고, 점수가 25%까지 더 모이거나 퍼지는 경우를 넣었어요. "}${pn && pn.on ? `수행평가는 ${pn.n}명은 ${pn.d}점 깎였고 나머지는 모두 만점(50점)이라고 보고` : "수행평가는 다른 학생들은 모두 만점(50점)이라고 보고"}, 내 수행 점수만 넣어 계산해요(비워 두면 만점). 수행 1점은 중간+기말 합계 4점과 같아요.`; };
   // 확률 블록: 기말 x점일 때 학기말 등급 확률 (슬라이더를 움직이면 이 블록만 다시 그림)
   function semGp(mid, fin, fx, pstr) {
     const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
@@ -1604,12 +1606,14 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const mid = docs.find(x => x.exam === midExam && x.subject === fin.subject);
     if (!mid || mid.weak || !Array.isArray(mid.rx)) return "";
     const N = parseFloat(mid.n) || 0; if (!N) return "";
-    const x = parse(fin.my).n, at = v => simAt(mid, Math.max(0, Math.min(100, v)));
-    const c = at(x), best = at(x + 8), worst = at(x - 8); if (!c || !best || !worst) return "";
+    const fd = fin.diff || { dx: 0, w: 8, k: 1 }, mu = parseFloat(mid.avg) || 55;
+    // 기말 x점 = 중간 눈금으로 환산하면 mu + (x − dx − mu)/k 점 (기말이 dx점 쉬우면 같은 점수의 값이 낮아짐)
+    const x = parse(fin.my).n, at = d0 => simAt(mid, Math.max(0, Math.min(100, mu + (x - d0 - mu) / fd.k)));
+    const c = at(fd.dx), best = at(fd.dx - fd.w), worst = at(fd.dx + fd.w); if (!c || !best || !worst) return "";
     const r = v => Math.max(1, Math.min(N, v));
     const mc = r(c.mid), lo = r(best.mid), hi = r(worst.mid);
-    return `<div class="finrank"><b>이번 기말 예상 등수</b> 약 <b>${mc}</b>등 <small>(${N}명 중 상위 ${(mc / N * 100) < 10 ? (mc / N * 100).toFixed(1) : Math.round(mc / N * 100)}% · 기말 난이도 따라 ${lo}~${hi}등)</small>
-      <p>기말 컷이 아직 없어서 중간 점수 분포를 기준으로 어림한 값이에요. 컷이 올라오면 실제 값으로 바뀌어요.</p></div>`;
+    return `<div class="finrank"><b>이번 기말 예상 등수</b> 약 <b>${mc}</b>등 <small>(${N}명 중 상위 ${(mc / N * 100) < 10 ? (mc / N * 100).toFixed(1) : Math.round(mc / N * 100)}% · 난이도 불확실성 반영 ${lo}~${hi}등)</small>
+      <p>${fin.diff ? `시험지를 비교해 기말이 중간보다 약 ${fd.dx}점 ${fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fd.why)}). ` : "기말 컷이 아직 없어서 중간 점수 분포를 기준으로 어림한 값이에요. "}컷이 올라오면 실제 값으로 바뀌어요.</p></div>`;
   }
   // 기말 데이터가 들어온 뒤: 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상
   function semRow(fin) {
@@ -2053,6 +2057,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
 
   fetch("cuts.json", { cache: "no-store" }).then(r => r.json()).then(j => {
     docs = j.subjects || [];
+    for (const f of docs) if (f.diff && PAIR[f.exam]) { const m = docs.find(x => x.exam === PAIR[f.exam] && x.subject === f.subject); if (m) m.fdiff = f.diff; }
     if (j.validation) $("validation").textContent = `계산 방법 검증: 이미 아는 실제 컷 ${j.validation.total}개를 하나씩 숨기고 나머지 정보로 맞혀 봤더니 ${j.validation.coverage}개가 90% 범위 안에 들어왔어요 (평균 오차 ${j.validation.mae}점).` + (j.validation.note ? " " + j.validation.note : "");
     const when = fmt(j.updated);
     $("asof").textContent = when ? `${when} 기준 등급컷` : "등급컷 기준 시각 미정";
