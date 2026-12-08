@@ -380,9 +380,22 @@ h1 span{color:var(--omr)}
 .cta .btn.off{background:var(--rule);color:var(--muted);cursor:default}
 .ask{grid-column:1/-1;margin:0;font-size:.78rem;color:var(--muted)}
 .ask a{color:var(--omr);font-weight:700}
-.finrank{grid-column:1/-1;padding:10px 12px;border:1px dashed var(--rule);border-radius:10px;line-height:1.5}
-.finrank small{color:var(--muted)}
-.finrank p{margin:4px 0 0;font-size:.78rem;color:var(--muted)}
+.finhero{grid-column:1/-1}
+.fhs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fh{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border:1px solid var(--rule);border-radius:14px;text-align:center}
+.fh1{border-color:var(--me)}
+.fh2{border-color:var(--omr)}
+.fh .lab{font-size:.78rem;font-weight:700}
+.fh .big{font-family:var(--mono);font-size:2.4rem;font-weight:800;line-height:1.15}
+.fh .big em{font-style:normal;font-size:1rem;font-weight:700;margin-left:2px}
+.fh .sub{font-size:.8rem}
+.fh .sub2{font-size:.75rem;color:var(--muted)}
+.fh .gb{margin-top:6px;padding:2px 10px;border:1px solid var(--rule);border-radius:99px;font-size:.78rem;font-weight:700}
+.fh.off .big{color:var(--muted)}
+.fh.off .sub{color:var(--muted)}
+.sem-how{margin-top:8px}
+.sem-how summary{cursor:pointer;font-size:.78rem;color:var(--muted)}
+.fh-note{margin:6px 2px 0;font-size:.75rem;color:var(--muted);line-height:1.5}
 .cmp{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px}
 .cmp span{display:flex;flex-direction:column;line-height:1.3}
 .cmp span small{font-size:.7rem;color:var(--muted)}
@@ -1321,7 +1334,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const myRaw = f ? perf + (m.n + f.n) / 4 : null;
     return { M, m, f, p, pBad, gp, need, perf, myRaw };
   }
-  const semNote = (fin, mid) => { const pn = penOf(mid); return `'기말 몇 등 안'은 학기말에 그 등급 이상일 확률이 50%를 넘는 기말 등수예요. 괄호 속 범위는 중간을 잘 본 사람이 기말도 잘 보는 정도(알 수 없어서 여러 경우를 섞음)에 따른 차이예요. ${fin ? "" : mid && mid.fdiff ? `기말 분포는 아직 몰라서 중간과 비슷한 모양에서 출발하되, 시험지를 비교해(${mid.fdiff.why}) 기말이 중간보다 약 ${mid.fdiff.dx}점 ${mid.fdiff.dx >= 0 ? "쉽고" : "어렵고"} 점수가 ${mid.fdiff.k < 1 ? "더 모인다" : mid.fdiff.k > 1 ? "더 퍼진다" : "비슷하게 퍼진다"}고 보았어요(난이도 불확실성 ±${mid.fdiff.w}점은 섞어 둠). ` : "기말 분포는 아직 몰라서 중간과 비슷한 모양이라고 보고, 점수 범위에는 기말이 중간보다 8점까지 쉽거나 어렵고, 점수가 25%까지 더 모이거나 퍼지는 경우를 넣었어요. "}${pn && pn.on ? `수행평가는 ${pn.n}명은 ${pn.d}점 깎였고 나머지는 모두 만점(50점)이라고 보고` : "수행평가는 다른 학생들은 모두 만점(50점)이라고 보고"}, 내 수행 점수만 넣어 계산해요(비워 두면 만점). 수행 1점은 중간+기말 합계 4점과 같아요.`; };
+  const semNote = (fin, mid) => { const pn = penOf(mid); return `${mid && mid.hideNeeds ? "" : "'기말 몇 등 안'은 학기말에 그 등급 이상일 확률이 50%를 넘는 기말 등수예요. 괄호 속 범위는 중간을 잘 본 사람이 기말도 잘 보는 정도(알 수 없어서 여러 경우를 섞음)에 따른 차이예요. "}${fin ? "" : mid && mid.fdiff ? `기말 분포는 아직 몰라서 중간과 비슷한 모양에서 출발하되, 시험지를 비교해(${mid.fdiff.why}) 기말이 중간보다 약 ${mid.fdiff.dx}점 ${mid.fdiff.dx >= 0 ? "쉽고" : "어렵고"} 점수가 ${mid.fdiff.k < 1 ? "더 모인다" : mid.fdiff.k > 1 ? "더 퍼진다" : "비슷하게 퍼진다"}고 보았어요(난이도 불확실성 ±${mid.fdiff.w}점은 섞어 둠). ` : "기말 분포는 아직 몰라서 중간과 비슷한 모양이라고 보고, 점수 범위에는 기말이 중간보다 8점까지 쉽거나 어렵고, 점수가 25%까지 더 모이거나 퍼지는 경우를 넣었어요. "}${pn && pn.on ? `수행평가는 ${pn.n}명은 ${pn.d}점 깎였고 나머지는 모두 만점(50점)이라고 보고` : "수행평가는 다른 학생들은 모두 만점(50점)이라고 보고"}, 내 수행 점수만 넣어 계산해요(비워 두면 만점). 수행 1점은 중간+기말 합계 4점과 같아요.`; };
   // 확률 블록: 기말 x점일 때 학기말 등급 확률 (슬라이더를 움직이면 이 블록만 다시 그림)
   function semGp(mid, fin, fx, pstr) {
     const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
@@ -1345,7 +1358,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     return { gp, q, lo: Math.min(...fs), hi: Math.max(...fs), N: M.N, rk: semRank(M.N, ps) };
   }
   // 과목마다 한마디: 목표를 바꿔도 안 바뀌게, 기말도 중간 등수 그대로라고 본 확률로 정함 (기말 점수가 있으면 그 점수로)
-  function semComment(gp) {
+  function semComment(gp, over = false) {
     const p1 = gp[0], top = topGrade(gp), p12 = gp[0] + gp[1];
     if (p1 >= 0.9) return "🎉 1등급이 거의 확실해요. 기말에서 크게 무너지지만 않으면 돼요.";
     if (p1 >= 0.6) return "😎 1등급이 유력해요. 기말도 지금 자리만 지키면 돼요.";
@@ -1354,7 +1367,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (top === 1) return "👍 2등급이 가장 유력해요. 1등급은 기말에서 한 번 더 올려야 해요.";
     if (top === 2) return p12 >= 0.2 ? "📈 3등급이 유력하지만 2등급도 노려볼 만해요. 기말에서 올려 봐요." : "📈 3등급권이에요. 기말을 잘 보면 2등급도 가능해요.";
     if (top === 3) return "🌱 4등급권이에요. 한 번에 뒤집긴 어려워도 기말에서 올릴 여지는 있어요.";
-    return "🧗 기말에서 많이 올려야 해요. 아래 '등급별 기말 목표'에서 필요한 등수를 확인해 봐요.";
+    return over ? "🧗 4등급 아래 자리예요. 성적표가 나오면 정확한 자리를 확인해 봐요." : "🧗 기말에서 많이 올려야 해요. 아래 '등급별 기말 목표'에서 필요한 등수를 확인해 봐요.";
   }
   const gpBlock = (gp, key) => {
     const top = topGrade(gp);
@@ -1498,7 +1511,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     let cmt = "";
     const atBase = slider && !(semMode === "score" ? parse(fstr) : parse(rstr));   // 목표를 안 정한 상태 = 중간 등수 그대로
     if (slider) { const b = semGpRank(mid, fin, Math.max(1, Math.round(s.M.above(s.m.n))), pstr); cmt = b ? semComment(b.gp) + " <small>(기말도 중간 등수 그대로라면)</small>" : ""; }
-    else if (s.f) cmt = semComment(semGp(mid, fin, Math.max(0, Math.min(100, s.f.n)), pstr).gp);
+    else if (s.f) cmt = semComment(semGp(mid, fin, Math.max(0, Math.min(100, s.f.n)), pstr).gp, !!mid.hideNeeds);
     const scoreTxt = x => !x.sr ? `점수로는 ${x.from}점 이상`
       : `점수로는 ${x.from}점 이상 · 기말 난이도·퍼짐 따라 ${x.sr[0] ?? 0}~${x.sr[1] ?? 100}${x.sr[1] === null ? "점↑" : "점"}`;
     // 기말 전에는 칸을 누르면 그 등수(점수 모드면 점수)가 내 기말 목표로 들어감
@@ -1512,8 +1525,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     }).join("");
     return `<div class="sem"><div class="sem-h">학기말 등급 확률 <small>중간 ${esc(s.m.raw)}점 · ${s.p ? `수행 ${esc(s.p.raw)}점 기준` : "수행 만점으로 계산"}${(pn => pn && pn.on ? ` · 다른 학생 ${pn.n}명 수행 ${pn.d}점 감점 반영` : "")(penOf(mid))}</small></div>
       ${s.pBad ? `<p class="sem-f warn">수행 점수는 50점 만점 기준으로 넣어 주세요. 지금은 만점으로 계산했어요.</p>` : ""}${cmt ? `<p class="sp-cmt">${cmt}</p>` : ""}${slider ? `<button type="button" class="samebtn" data-samemid="${esc(mid.id)}" aria-pressed="${atBase}">↺ 기말도 중간 등수 그대로라면?</button>` : ""}${range}${center}
-      <div class="needs"><div class="needs-h">🎯 학기말 등급별 기말 목표${slider ? "<small>누르면 내 목표로 들어가요</small>" : ""}</div><div class="need">${need}</div></div>
-      ${note ? `<p class="sem-f">${semNote(fin, mid)}</p>` : ""}</div>`;
+      ${mid.hideNeeds ? "" : `<div class="needs"><div class="needs-h">🎯 학기말 등급별 기말 목표${slider ? "<small>누르면 내 목표로 들어가요</small>" : ""}</div><div class="need">${need}</div></div>`}
+      ${note ? `<details class="sem-how"><summary>계산 방법 보기</summary><p class="sem-f">${semNote(fin, mid)}</p></details>` : ""}</div>`;
   }
   const semKey = mid => "sem-" + mid.id;
   const perfKey = mid => "perf-" + mid.id;
@@ -1598,22 +1611,50 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     }
     return `<div class="cmp">${side("중간", gm, rm)}<i aria-hidden="true">→</i>${side("기말", gf, rf)}${delta}</div>`;
   }
+  // 시험 시간표의 종료 시각(cuts.json의 end)이 지났으면 그 과목은 '기말 목표'(등급별 목표·목표 등수·다음 등급 점수)를 숨김 — 이미 끝난 시험이라 점수를 바꿀 수 없음
+  const examOver = f => !!(f && f.end && Date.now() >= Date.parse(f.end));
   // 기말 컷이 아직 없을 때: 이번 기말 등수 예상 (기말 분포는 중간과 비슷한 모양이라고 보고, 난이도가 ±8점 다를 수 있다고 넣음)
   //  기말이 쉬우면 같은 점수도 중간 눈금으로는 더 낮은 점수라 등수가 밀리고, 어려우면 반대
-  function finRankHtml(fin) {
-    if (binsOf(fin) || !parse(fin.my)) return "";
-    const midExam = PAIR[fin.exam]; if (!midExam) return "";
+  // 이번 기말 등수: 컷이 있으면 실제 컷·석차 모델로, 없으면 중간 분포 + 난이도(±w)로 어림
+  function finRankInfo(fin) {
+    if (!parse(fin.my)) return null;
+    if (binsOf(fin)) {
+      const r = rankOf(fin); if (!r || r.below || !r.rank) return null;
+      const N = r.N || parseFloat(fin.n) || 0; if (!N) return null;
+      return { mc: r.rank, lo: r.lo ?? r.rank, hi: r.hi ?? r.rank, N, real: true };
+    }
+    const midExam = PAIR[fin.exam]; if (!midExam) return null;
     const mid = docs.find(x => x.exam === midExam && x.subject === fin.subject);
-    if (!mid || mid.weak || !Array.isArray(mid.rx)) return "";
-    const N = parseFloat(mid.n) || 0; if (!N) return "";
+    if (!mid || mid.weak || !Array.isArray(mid.rx)) return null;
+    const N = parseFloat(mid.n) || 0; if (!N) return null;
     const fd = fin.diff || { dx: 0, w: 8, k: 1 }, mu = parseFloat(mid.avg) || 55;
     // 기말 x점 = 중간 눈금으로 환산하면 mu + (x − dx − mu)/k 점 (기말이 dx점 쉬우면 같은 점수의 값이 낮아짐)
     const x = parse(fin.my).n, at = d0 => simAt(mid, Math.max(0, Math.min(100, mu + (x - d0 - mu) / fd.k)));
-    const c = at(fd.dx), best = at(fd.dx - fd.w), worst = at(fd.dx + fd.w); if (!c || !best || !worst) return "";
+    const c = at(fd.dx), best = at(fd.dx - fd.w), worst = at(fd.dx + fd.w); if (!c || !best || !worst) return null;
     const r = v => Math.max(1, Math.min(N, v));
-    const mc = r(c.mid), lo = r(best.mid), hi = r(worst.mid);
-    return `<div class="finrank"><b>이번 기말 예상 등수</b> 약 <b>${mc}</b>등 <small>(${N}명 중 상위 ${(mc / N * 100) < 10 ? (mc / N * 100).toFixed(1) : Math.round(mc / N * 100)}% · 난이도 불확실성 반영 ${lo}~${hi}등)</small>
-      <p>${fin.diff ? `시험지를 비교해 기말이 중간보다 약 ${fd.dx}점 ${fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fd.why)}). ` : "기말 컷이 아직 없어서 중간 점수 분포를 기준으로 어림한 값이에요. "}컷이 올라오면 실제 값으로 바뀌어요.</p></div>`;
+    return { mc: r(c.mid), lo: r(best.mid), hi: r(worst.mid), N, real: false, fd: fin.diff || null };
+  }
+  const pctOf = (r, N) => { const v = r / N * 100; return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + "%"; };
+  // 기말 결과 한눈에: 이번 기말 등수 · 학기말 등수를 크게
+  function finHero(fin) {
+    const f = parse(fin.my); if (!f) return "";
+    const midExam = PAIR[fin.exam]; if (!midExam) return "";
+    const mid = docs.find(x => x.exam === midExam && x.subject === fin.subject); if (!mid) return "";
+    const fr = finRankInfo(fin);
+    const midv = { ...mid, my: myScore(mid.id) };
+    let sg = null;
+    if (parse(midv.my)) { try { sg = semGp(midv, binsOf(fin) ? fin : null, Math.max(0, Math.min(100, f.n)), rawOf(perfKey(mid))); } catch { sg = null; } }
+    const rng = (lo, hi) => lo === hi ? `${lo}등` : `${lo}~${hi}등`;
+    const t1 = fr
+      ? `<div class="fh fh1"><span class="lab">이번 기말 ${fr.real ? "" : "예상 "}등수</span><b class="big">${fr.mc}<em>등</em></b><span class="sub">${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}</span><span class="sub2">${fr.real ? "컷 기준" : "범위"} ${rng(fr.lo, fr.hi)}</span></div>`
+      : `<div class="fh fh1 off"><span class="lab">이번 기말 등수</span><b class="big">–</b><span class="sub">컷·중간 분포 정보가 없어서 못 구해요</span></div>`;
+    let t2;
+    if (sg) {
+      const top = topGrade(sg.gp), gl = `${top + 1}등급 ${pctTxt(sg.gp[top])}`;
+      t2 = `<div class="fh fh2"><span class="lab">학기말 예상 등수</span><b class="big">${sg.rk.mid}<em>등</em></b><span class="sub">${sg.N}명 중 상위 ${pctOf(sg.rk.mid, sg.N)}</span><span class="sub2">범위 ${rng(sg.rk.lo, sg.rk.hi)}</span><span class="gb g${top + 1}">${esc(gl)}</span></div>`;
+    } else t2 = `<div class="fh fh2 off"><span class="lab">학기말 예상 등수</span><b class="big">–</b><span class="sub">${parse(midv.my) ? "중간 분포 정보가 없어요" : "중간 탭에서 중간 점수를 넣어 주세요"}</span></div>`;
+    const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${fr.fd.dx}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
+    return `<div class="finhero"><div class="fhs">${t1}${t2}</div>${why ? `<p class="fh-note">${why}</p>` : ""}</div>`;
   }
   // 기말 데이터가 들어온 뒤: 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상
   function semRow(fin) {
@@ -1621,7 +1662,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const mid = docs.find(x => x.exam === midExam && x.subject === fin.subject); if (!mid) return "";
     // 기말 컷을 아직 계산하지 않았으면(분포 없음) 준비 중 계산기처럼 '기말이 중간과 비슷하다'고 보고 계산
     const finUse = binsOf(fin) ? fin : null;
-    return `<div class="semin">${perfIn(mid)}</div>${penIn(mid)}` + semHtml({ ...mid, my: myScore(mid.id) }, finUse, fin.my, true, rawOf(perfKey(mid)));
+    return `<div class="semin">${perfIn(mid)}</div>${penIn(mid)}` + semHtml({ ...mid, my: myScore(mid.id), hideNeeds: examOver(fin) }, finUse, fin.my, true, rawOf(perfKey(mid)));
   }
 
   const exams = () => [...new Set(docs.map(d => d.exam))].sort().reverse();
@@ -1798,9 +1839,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         ${askHtml(d)}
         ${d.weak ? `<p class="weaknote">${d.hiddenEst ? "정보가 적어서 2~4컷 추정·석차·분포는 숨겨 뒀어요. '추정 컷 보기'를 누르면 나오지만 범위가 아주 넓어요." : "정보가 적은 과목이라 추정 컷과 석차의 범위가 아주 넓어요. 참고만 하세요."}</p>` : ""}
         <div class="cuts">${cells}${me}</div>
+        ${finHero(d)}
         ${gradeProbHtml(d)}
-        ${goalHtml(d)}
-        ${finRankHtml(d)}
+        ${PAIR[d.exam] && examOver(d) ? "" : goalHtml(d)}
         ${cmpHtml(d)}
         ${semRow(d)}
         <details class="more" data-more="${esc(d.id)}"${openIds.includes(d.id) ? " open" : ""}><summary>자세히 보기 <small>점수 막대 · 등급별 인원 · 분포 · 근거</small></summary><div class="more-body">
