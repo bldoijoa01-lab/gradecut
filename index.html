@@ -1648,14 +1648,17 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     let sg = null;
     if (parse(midv.my)) { try { sg = semGp(midv, binsOf(fin) ? fin : null, Math.max(0, Math.min(100, f.n)), rawOf(perfKey(mid))); } catch { sg = null; } }
     const rng = (lo, hi) => lo === hi ? `${lo}등` : `${lo}~${hi}등`;
-    const t1 = fr
-      ? `<div class="fh fh1"><span class="lab">이번 기말 ${fr.real ? "" : "예상 "}등수</span><b class="big">${fr.mc}<em>등</em></b><span class="sub">${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}</span><span class="sub2">${fr.real ? "컷 기준" : "범위"} ${rng(fr.lo, fr.hi)}</span></div>`
-      : `<div class="fh fh1 off"><span class="lab">이번 기말 등수</span><b class="big">–</b><span class="sub">컷·중간 분포 정보가 없어서 못 구해요</span></div>`;
-    let t2;
+    const rkTxt = fr ? `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등 (${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)})` : "";
+    let t1, t2;
     if (sg) {
-      const top = topGrade(sg.gp), gl = `${top + 1}등급 ${pctTxt(sg.gp[top])}`;
-      t2 = `<div class="fh fh2"><span class="lab">학기말 예상 등수</span><b class="big">${sg.rk.mid}<em>등</em></b><span class="sub">${sg.N}명 중 상위 ${pctOf(sg.rk.mid, sg.N)}</span><span class="sub2">범위 ${rng(sg.rk.lo, sg.rk.hi)}</span><span class="gb g${top + 1}">${esc(gl)}</span></div>`;
-    } else t2 = `<div class="fh fh2 off"><span class="lab">학기말 예상 등수</span><b class="big">–</b><span class="sub">${parse(midv.my) ? "중간 분포 정보가 없어요" : "중간 탭에서 중간 점수를 넣어 주세요"}</span></div>`;
+      const top = topGrade(sg.gp), p1 = sg.gp[0];
+      t1 = `<div class="fh fh1"><span class="lab">학기말 1등급 확률</span><b class="big">${p1 >= 0.995 ? "99%+" : p1 > 0 && p1 < 0.01 ? "<1%" : Math.round(p1 * 100) + "%"}</b><span class="sub">${rkTxt || "기말 등수 정보 없음"}</span></div>`;
+      const rest = sg.gp.map((p, k) => [k + 1, p]).filter(([k, p]) => k !== top + 1 && p >= 0.01).sort((m, n) => n[1] - m[1]).slice(0, 2).map(([k, p]) => `${k}등급 ${Math.round(p * 100)}%`).join(" · ");
+      t2 = `<div class="fh fh2"><span class="lab">가장 유력한 학기말 등급</span><b class="big">${top + 1}<em>등급</em></b><span class="sub">${pctTxt(sg.gp[top])}${rest ? " · " + rest : ""}</span><span class="sub2">학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})</span></div>`;
+    } else {
+      t1 = `<div class="fh fh1 off"><span class="lab">학기말 1등급 확률</span><b class="big">–</b><span class="sub">${parse(midv.my) ? "중간 분포 정보가 없어요" : "중간 탭에서 중간 점수를 넣어 주세요"}</span></div>`;
+      t2 = fr ? `<div class="fh fh2"><span class="lab">이번 기말 ${fr.real ? "" : "예상 "}등수</span><b class="big">${fr.mc}<em>등</em></b><span class="sub">${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}</span></div>` : "";
+    }
     const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${fr.fd.dx}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
     const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: examOver(fin) });
     return `<div class="finhero"><div class="fhs">${t1}${t2}</div><details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
