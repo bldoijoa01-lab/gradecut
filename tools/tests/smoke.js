@@ -244,6 +244,17 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     await ctx.close();
   }
 
+  // 6b. 기말 컷이 아직 없을 때: 기말 점수만 넣어도 이번 기말 예상 등수·학기말 예상이 나옴
+  {
+    const p = await open(b, { store: { 'gradecut-my-electives': '[]', 'gradecut-my-scores': scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '100' }) } });
+    await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(600);
+    const t = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); return r ? r.innerText : ''; });
+    check('기말 컷 없음: 이번 기말 예상 등수(범위 포함)', /이번 기말 예상 등수\s*약 \d+등.*227명 중 상위.*\d+~\d+등/s.test(t), t.slice(0, 160).replace(/\n/g, ' '));
+    check('기말 컷 없음: 학기말 1등급 확률·예상 학기말 등수', /학기말 1등급 확률/.test(t) && /예상 학기말 등수/.test(t));
+    check('기말 컷 없음 화면 콘솔 오류 없음', !p.errs.length, p.errs.join(' / '));
+    await p.context().close();
+  }
+
   // 7. 다른 기기로 옮기기·테마·추정 숨김
   {
     const p = await open(b, { store: { 'gradecut-my-electives': sel(['경제']), 'gradecut-my-scores': scores({ '2026-2mid-calc': '77' }) } });

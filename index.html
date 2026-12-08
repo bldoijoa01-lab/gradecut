@@ -380,6 +380,9 @@ h1 span{color:var(--omr)}
 .cta .btn.off{background:var(--rule);color:var(--muted);cursor:default}
 .ask{grid-column:1/-1;margin:0;font-size:.78rem;color:var(--muted)}
 .ask a{color:var(--omr);font-weight:700}
+.finrank{grid-column:1/-1;padding:10px 12px;border:1px dashed var(--rule);border-radius:10px;line-height:1.5}
+.finrank small{color:var(--muted)}
+.finrank p{margin:4px 0 0;font-size:.78rem;color:var(--muted)}
 .cmp{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px}
 .cmp span{display:flex;flex-direction:column;line-height:1.3}
 .cmp span small{font-size:.7rem;color:var(--muted)}
@@ -1593,6 +1596,21 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     }
     return `<div class="cmp">${side("중간", gm, rm)}<i aria-hidden="true">→</i>${side("기말", gf, rf)}${delta}</div>`;
   }
+  // 기말 컷이 아직 없을 때: 이번 기말 등수 예상 (기말 분포는 중간과 비슷한 모양이라고 보고, 난이도가 ±8점 다를 수 있다고 넣음)
+  //  기말이 쉬우면 같은 점수도 중간 눈금으로는 더 낮은 점수라 등수가 밀리고, 어려우면 반대
+  function finRankHtml(fin) {
+    if (binsOf(fin) || !parse(fin.my)) return "";
+    const midExam = PAIR[fin.exam]; if (!midExam) return "";
+    const mid = docs.find(x => x.exam === midExam && x.subject === fin.subject);
+    if (!mid || mid.weak || !Array.isArray(mid.rx)) return "";
+    const N = parseFloat(mid.n) || 0; if (!N) return "";
+    const x = parse(fin.my).n, at = v => simAt(mid, Math.max(0, Math.min(100, v)));
+    const c = at(x), best = at(x + 8), worst = at(x - 8); if (!c || !best || !worst) return "";
+    const r = v => Math.max(1, Math.min(N, v));
+    const mc = r(c.mid), lo = r(best.mid), hi = r(worst.mid);
+    return `<div class="finrank"><b>이번 기말 예상 등수</b> 약 <b>${mc}</b>등 <small>(${N}명 중 상위 ${(mc / N * 100) < 10 ? (mc / N * 100).toFixed(1) : Math.round(mc / N * 100)}% · 기말 난이도 따라 ${lo}~${hi}등)</small>
+      <p>기말 컷이 아직 없어서 중간 점수 분포를 기준으로 어림한 값이에요. 컷이 올라오면 실제 값으로 바뀌어요.</p></div>`;
+  }
   // 기말 데이터가 들어온 뒤: 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상
   function semRow(fin) {
     const midExam = PAIR[fin.exam]; if (!midExam) return "";
@@ -1778,6 +1796,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         <div class="cuts">${cells}${me}</div>
         ${gradeProbHtml(d)}
         ${goalHtml(d)}
+        ${finRankHtml(d)}
         ${cmpHtml(d)}
         ${semRow(d)}
         <details class="more" data-more="${esc(d.id)}"${openIds.includes(d.id) ? " open" : ""}><summary>자세히 보기 <small>점수 막대 · 등급별 인원 · 분포 · 근거</small></summary><div class="more-body">
