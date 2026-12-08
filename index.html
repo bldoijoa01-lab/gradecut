@@ -1648,8 +1648,12 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const x = parse(fin.my).n, at = d0 => simAt(mid, Math.max(0, Math.min(100, mu + (x - d0 - mu) / fd.k)));
     if (fin.perfect && x >= 99.95) return { mc: 1, lo: 1, hi: 1, N, real: false, tie: fin.perfect, fd: fin.diff || null };   // 만점자 수를 아는 경우: 100점이면 공동 1등
     const c = at(fd.dx), best = at(fd.dx - fd.w), worst = at(fd.dx + fd.w); if (!c || !best || !worst) return null;
-    const r = v => Math.max(1, Math.min(N, v));
-    return { mc: r(c.mid), lo: r(best.mid), hi: r(worst.mid), N, real: false, fd: fin.diff || null };
+    // 만점자 수를 아는 경우: 만점이 아니면 그 사람들보다 뒤라서 등수가 (만점자 수 + 1)등보다 앞설 수 없음
+    const floor = fin.perfect && x < 99.95 ? parseInt(fin.perfect) + 1 : 1;
+    const r = v => Math.max(floor, Math.min(N, v));
+    const lo = r(best.mid), hi = Math.max(lo, r(worst.mid));
+    let mc = r(c.mid); if (floor > 1 && mc <= floor) mc = Math.round((lo + hi) / 2);   // 바닥에 걸려 있으면 범위 가운데로
+    return { mc, lo, hi, N, real: false, fd: fin.diff || null };
   }
   const pctOf = (r, N) => { const v = r / N * 100; return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + "%"; };
   // 기말 결과 한눈에: 이번 기말 등수 · 학기말 등수를 크게
