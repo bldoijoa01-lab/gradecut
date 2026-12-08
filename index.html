@@ -384,6 +384,7 @@ h1 span{color:var(--omr)}
 .finhero{grid-column:1/-1}
 .fhs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fh{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border:1px solid var(--rule);border-radius:14px;text-align:center}
+.finhero .sp{margin-top:14px}
 .fh1{border-color:var(--me)}
 .fh2{border-color:var(--omr)}
 .fh .lab{font-size:.78rem;font-weight:700}
@@ -1359,8 +1360,18 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     return { gp, q, lo: Math.min(...fs), hi: Math.max(...fs), N: M.N, rk: semRank(M.N, ps) };
   }
   // 과목마다 한마디: 목표를 바꿔도 안 바뀌게, 기말도 중간 등수 그대로라고 본 확률로 정함 (기말 점수가 있으면 그 점수로)
-  function semComment(gp, over = false) {
+  function semComment(gp, over = false, done = false) {
     const p1 = gp[0], top = topGrade(gp), p12 = gp[0] + gp[1];
+    if (done) {   // 기말을 이미 본 뒤: '기말에서 올려라' 같은 말은 빼고, 남은 변수(수행·다른 친구 점수)만 언급
+      if (p1 >= 0.9) return "🎉 1등급이 거의 확실해요.";
+      if (p1 >= 0.6) return "😎 1등급이 유력해요.";
+      if (p1 >= 0.35) return "🔥 1등급 가능성이 반반이에요. 수행 점수와 다른 친구들 점수에 따라 갈려요.";
+      if (p1 >= 0.1) return "💪 1등급은 아슬아슬해요. 수행 점수가 잘 나오면 가능해요.";
+      if (top === 1) return "👍 2등급이 가장 유력해요.";
+      if (top === 2) return p12 >= 0.2 ? "📈 3등급이 유력하지만 2등급도 노려볼 만해요." : "📈 3등급권이에요.";
+      if (top === 3) return "🌱 4등급권이에요.";
+      return "🧗 4등급 아래 자리예요. 성적표가 나오면 정확한 자리를 확인해 봐요.";
+    }
     if (p1 >= 0.9) return "🎉 1등급이 거의 확실해요. 기말에서 크게 무너지지만 않으면 돼요.";
     if (p1 >= 0.6) return "😎 1등급이 유력해요. 기말도 지금 자리만 지키면 돼요.";
     if (p1 >= 0.35) return "🔥 1등급 가능성이 반반이에요. 기말이 승부처예요!";
@@ -1648,21 +1659,15 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const midv = { ...mid, my: myScore(mid.id) };
     let sg = null;
     if (parse(midv.my)) { try { sg = semGp(midv, binsOf(fin) ? fin : null, Math.max(0, Math.min(100, f.n)), rawOf(perfKey(mid))); } catch { sg = null; } }
+    const midIn = `<label>중간 점수${numIn(`data-score="${esc(mid.id)}" inputmode="decimal" placeholder="입력"`, rawOf(mid.id), 0, 100, "점", scoreIssue(mid, rawOf(mid.id)))}</label>`;
+    const ins = `<div class="semin">${midIn}${perfIn(mid)}</div>${penIn(mid)}`;
     const rng = (lo, hi) => lo === hi ? `${lo}등` : `${lo}~${hi}등`;
-    const rkTxt = fr ? `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등 (${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)})` : "";
-    let t1, t2;
-    if (sg) {
-      const top = topGrade(sg.gp), p1 = sg.gp[0];
-      t1 = `<div class="fh fh1"><span class="lab">학기말 1등급 확률</span><b class="big">${p1 >= 0.995 ? "99%+" : p1 > 0 && p1 < 0.01 ? "<1%" : Math.round(p1 * 100) + "%"}</b><span class="sub">${rkTxt || "기말 등수 정보 없음"}</span></div>`;
-      const rest = sg.gp.map((p, k) => [k + 1, p]).filter(([k, p]) => k !== top + 1 && p >= 0.01).sort((m, n) => n[1] - m[1]).slice(0, 2).map(([k, p]) => `${k}등급 ${Math.round(p * 100)}%`).join(" · ");
-      t2 = `<div class="fh fh2"><span class="lab">가장 유력한 학기말 등급</span><b class="big">${top + 1}<em>등급</em></b><span class="sub">${pctTxt(sg.gp[top])}${rest ? " · " + rest : ""}</span><span class="sub2">학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})</span></div>`;
-    } else {
-      t1 = `<div class="fh fh1 off"><span class="lab">학기말 1등급 확률</span><b class="big">–</b><span class="sub">${parse(midv.my) ? "중간 분포 정보가 없어요" : "중간 탭에서 중간 점수를 넣어 주세요"}</span></div>`;
-      t2 = fr ? `<div class="fh fh2"><span class="lab">이번 기말 ${fr.real ? "" : "예상 "}등수</span><b class="big">${fr.mc}<em>등</em></b><span class="sub">${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}</span></div>` : "";
-    }
-    const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${fr.fd.dx}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
-    const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: examOver(fin) });
-    return `<div class="finhero"><div class="fhs">${t1}${t2}</div><details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
+    if (!sg) return `<div class="finhero">${ins}<p class="sem-f">${parse(midv.my) ? "중간 분포 정보가 없어서 학기말 확률을 계산할 수 없어요." : "중간 점수를 넣으면 학기말 1등급 확률이 나와요."}</p></div>`;
+    const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${Math.abs(fr.fd.dx)}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
+    const rk = [fr ? `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등 (${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)})` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
+    const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: true });
+    return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
+      <details class="sem-how"><summary>계산 근거·방법 보기</summary><p class="fh-note">${rk}</p>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
   }
   // 기말 데이터가 들어온 뒤: 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상
   function semRow(fin) {
@@ -1855,11 +1860,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         ${askHtml(d)}
         ${d.weak ? `<p class="weaknote">${d.hiddenEst ? "정보가 적어서 2~4컷 추정·석차·분포는 숨겨 뒀어요. '추정 컷 보기'를 누르면 나오지만 범위가 아주 넓어요." : "정보가 적은 과목이라 추정 컷과 석차의 범위가 아주 넓어요. 참고만 하세요."}</p>` : ""}
         <div class="cuts">${cells}${me}</div>
-        ${finHero(d)}
-        ${gradeProbHtml(d)}
-        ${PAIR[d.exam] && examOver(d) ? "" : goalHtml(d)}
-        ${cmpHtml(d)}
-        ${semRow(d)}
+        ${PAIR[d.exam] && parse(d.my)
+          ? finHero(d) + (binsOf(d) ? gradeProbHtml(d) + cmpHtml(d) : "")
+          : gradeProbHtml(d) + (PAIR[d.exam] && examOver(d) ? "" : goalHtml(d)) + cmpHtml(d) + semRow(d)}
         <details class="more" data-more="${esc(d.id)}"${openIds.includes(d.id) ? " open" : ""}><summary>자세히 보기 <small>점수 막대 · 등급별 인원 · 분포 · 근거</small></summary><div class="more-body">
           <div class="strip" aria-hidden="true"><div class="base"></div>
             <span class="scale" style="left:0">0</span><span class="scale" style="right:0">100</span>${ticks}${dot}</div>

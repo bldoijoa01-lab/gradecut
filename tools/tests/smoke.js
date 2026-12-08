@@ -248,10 +248,10 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   {
     const p = await open(b, { store: { 'gradecut-my-electives': '[]', 'gradecut-my-scores': scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '100' }) } });
     await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(600);
-    const h = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); const q = s => r.querySelector(s); return { a: q('.fh1 .big')?.innerText, b: q('.fh2 .big')?.innerText, t: r.innerText, sz: q('.fh1 .big') && parseFloat(getComputedStyle(q('.fh1 .big')).fontSize) }; });
-    check('기말 컷 없음: 학기말 1등급 확률(%)이 큰 숫자로', /^(\d+%|99%\+|<1%)$/.test((h.a || '').replace(/\s/g, '')) && h.sz >= 30, `${h.a} / ${h.b} / ${h.sz}px`);
-    check('기말 컷 없음: 가장 유력한 등급 + 이번 기말·학기말 등수는 작게', /^\d등급$/.test((h.b || '').replace(/\s/g, '')) && /이번 기말 약 \d+등 \(227명 중 상위/.test(h.t) && /학기말 약 \d+등/.test(h.t));
-    check('기말 컷 없음: 학기말 1등급 확률 칸, 불필요한 \'?\'·빈 컷 박스는 숨김', /학기말 1등급 확률/.test(h.t) && !/아직 등급컷이 없어요/.test(h.t) && !/기말\s*\?/.test(h.t), h.t.slice(0, 200).replace(/\n/g, ' '));
+    const h = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); const q = s => r.querySelector(s); const big = q('.finhero .sp-big b'); return { a: big?.innerText, ins: [...r.querySelectorAll('.finhero .semin label')].map(l => l.innerText.replace(/\s+/g, ' ')).join('|'), bar: !!q('.finhero .sp-bar'), t: r.innerText, tc: r.textContent, sz: big && parseFloat(getComputedStyle(big).fontSize) }; });
+    check('기말 컷 없음: 학기말 1등급 확률(%)이 큰 숫자로 + 확률 막대', /^(\d+%|99% 이상|1% 미만)$/.test((h.a || '').replace(/\s+/g, ' ').trim()) && h.sz >= 30 && h.bar, `${h.a} / ${h.sz}px / bar ${h.bar}`);
+    check('기말 탭에서 중간 점수·수행 점수를 같이 고칠 수 있음', /중간 점수/.test(h.ins) && /수행/.test(h.ins), h.ins);
+    check('기말 컷 없음: 등수·범위는 접힌 근거 안에, 불필요한 \'?\'·빈 컷 박스는 숨김', /이번 기말 약 \d+등 \(227명 중 상위/.test(h.tc) && /학기말 약 \d+등/.test(h.tc) && !/아직 등급컷이 없어요/.test(h.t) && !/기말\s*\?/.test(h.t) && !/기말이 승부처|기말에서 (크게|충분히|한 번)/.test(h.t), h.t.slice(0, 200).replace(/\n/g, ' '));
     check('기말 컷 없음 화면 콘솔 오류 없음', !p.errs.length, p.errs.join(' / '));
     await p.context().close();
   }
@@ -285,12 +285,12 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
       await p.addInitScript(s => { localStorage.setItem('gradecut-my-electives', '[]'); localStorage.setItem('gradecut-my-scores', s); }, scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '90' }));
       await p.goto(BASE); await p.waitForSelector('.row', { state: 'attached' });
       await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(500);
-      const t = await p.evaluate(() => [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')).innerText);
+      const t = await p.evaluate(() => [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')).textContent);
       const err = p.errs.join(' / '); await ctx.close(); return { t, err };
     };
     const over = await run('2000-01-01T00:00:00+09:00'), live = await run('2999-01-01T00:00:00+09:00');
     check('끝난 시험: 등급별 기말 목표 숨김', !/등급별 기말 목표/.test(over.t) && /이번 기말 약 \d+등/.test(over.t));
-    check('안 끝난 시험: 등급별 기말 목표 보임', /등급별 기말 목표/.test(live.t));
+    check('기말 점수를 넣으면(안 끝난 시험이어도) 등급별 기말 목표는 숨김', !/등급별 기말 목표/.test(live.t));
     check('시험 끝남 표시 화면 콘솔 오류 없음', !over.err && !live.err, over.err + live.err);
     check('cuts.json: 기말 과목마다 end(시험 종료 시각)', cuts.subjects.filter(s => /기말$/.test(s.exam)).every(s => !isNaN(Date.parse(s.end))));
   }
