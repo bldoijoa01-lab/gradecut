@@ -11,13 +11,15 @@ const check = (name, ok, info = '') => { results.push({ name, ok: !!ok, info });
 
 // 새 페이지: 저장값을 깨끗이 하고 원하는 값만 넣음
 // prep: true → 기말 과목이 아직 없는 '준비 중' 상태로 열기 (기말 목표 계산기 점검용. 실제 cuts.json엔 기말 과목이 들어 있음)
-async function open(b, { width = 375, store = {}, scheme = 'light', reduce = 'no-preference', url = '', prep = false } = {}) {
+async function open(b, { width = 375, store = {}, scheme = 'light', reduce = 'no-preference', url = '', prep = false, keepDefault = false } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: reduce, acceptDownloads: true });
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message));
   if (prep) await p.route('**/cuts.json', async r => { const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'cuts.json'), 'utf8')); j.subjects = j.subjects.filter(x => !/기말$/.test(x.exam)); await r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }); });
   await p.addInitScript(s => { if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', 1); localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } }, store);
   await p.goto(BASE + url); await p.waitForSelector(url.includes('updates') ? '.day' : '.row', { state: 'attached' });
+  // 첫 화면은 기말이 기본이라, 기존 테스트가 보던 중간 탭으로 맞춰 둠 (keepDefault면 그대로)
+  if (!keepDefault && !prep && !url) { await p.click('.chip >> text=2026 2학기 중간'); await p.waitForTimeout(150); }
   return p;
 }
 const scores = o => JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { my: v }])));
@@ -256,6 +258,14 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     await p.context().close();
   }
 
+  // 6b2. 처음 열면 기말 탭이 기본으로 뜸
+  {
+    const p = await open(b, { store: { 'gradecut-my-electives': '[]' }, keepDefault: true });
+    const on = await p.evaluate(() => document.querySelector('.chip[aria-pressed="true"]')?.innerText || '');
+    check('첫 화면은 기말 탭', /기말/.test(on), on);
+    await p.context().close();
+  }
+
   // 6c. 시험지 비교로 정한 기말 난이도(diff)가 예상에 반영됨: 기말이 쉽다고 할수록 같은 점수의 이번 기말 등수가 밀림
   {
     const run = async diff => {
@@ -299,10 +309,10 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   {
     const p = await open(b, { store: { 'gradecut-my-electives': sel(['경제']), 'gradecut-my-scores': scores({ '2026-2mid-calc': '77' }) } });
     await p.click('#moveBtn'); const link = await p.$eval('#moveLink', e => e.value);
-    const q = await (await b.newContext()).newPage(); await q.goto(link); await q.waitForSelector('.row', { state: 'attached' });
+    const q = await (await b.newContext()).newPage(); await q.goto(link); await q.waitForSelector('.row', { state: 'attached' }); await q.click('.chip >> text=2026 2학기 중간');
     check('옮기기 링크로 점수 복원', await q.$eval('#my-2026-2mid-calc', e => e.value) === '77');
     await q.context().close();
-    await p.click('[data-theme-set="dark"]'); await p.waitForTimeout(600); await p.reload(); await p.waitForSelector('.row', { state: 'attached' });
+    await p.click('[data-theme-set="dark"]'); await p.waitForTimeout(600); await p.reload(); await p.waitForSelector('.row', { state: 'attached' }); await p.click('.chip >> text=2026 2학기 중간');
     check('다크 테마 기억', await p.evaluate(() => document.documentElement.dataset.theme) === 'dark');
     const econ = await rowOf(p, '경제');
     check('경제: 추정 숨김 기본', /추정 컷 보기/.test(await econ.$eval('.acts', e => e.innerText)));

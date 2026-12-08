@@ -1769,7 +1769,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     renderWaiting = false;
     const list = exams();
     const soon = UPCOMING.filter(e => !list.includes(e));
-    if (!current || !(list.includes(current) || soon.includes(current))) current = list[0] || null;
+    if (!current || !(list.includes(current) || soon.includes(current))) current = list.find(e => PAIR[e]) || list[0] || null;   // 처음 열면 기말(열려 있으면)부터
     $("chips").innerHTML = list.map(e =>
       `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("")
       + soon.map(e => `<button class="chip soon" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}<em class="open">목표 계산기 OPEN</em></button>`).join("");
