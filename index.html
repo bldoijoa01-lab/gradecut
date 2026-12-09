@@ -1900,15 +1900,17 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   // 빠른 채점: 정답/내 답 번호만 붙여 넣으면 점수를 바로 계산 (입력값은 화면에서만 쓰고 저장 안 함)
   const qg = {}, qgOpen = new Set();
   const qgDigits = s => (s || "").replace(/[^0-9]/g, "").split("");
+  const qgDoc = id => docs.find(x => x.id === id), qgSt = id => { const s = qg[id] || {}, q = qgDoc(id)?.qkey; return { k: s.k ?? q?.a ?? "", a: s.a ?? "", t: s.t, w: s.w, q }; };
   function qgCalc(id) {
-    const s = qg[id] || {}, key = qgDigits(s.k), mine = qgDigits(s.a);
+    const s = qgSt(id), key = qgDigits(s.k), mine = qgDigits(s.a);
     if (!key.length) return null;
-    const total = Math.min(100, Math.max(0, parseFloat(s.t))) , tot = isNaN(total) ? 100 : total;
+    const pts = s.q?.p && s.q.p.length === key.length ? s.q.p : null;   // 문항마다 배점이 다르면 그 배점으로
+    const total = Math.min(100, Math.max(0, parseFloat(s.t))), tot = isNaN(total) ? 100 : total;
     const extra = Math.max(0, parseFloat(s.w)) || 0;
-    const wrong = [], blank = [];
-    key.forEach((k, i) => { if (mine[i] == null) blank.push(i + 1); else if (mine[i] !== k) wrong.push(i + 1); });
+    const wrong = [], blank = []; let got = 0;
+    key.forEach((k, i) => { if (mine[i] == null) blank.push(i + 1); else if (mine[i] !== k) wrong.push(i + 1); else got += pts ? pts[i] : tot / key.length; });
     const right = key.length - wrong.length - blank.length;
-    const score = Math.round((right * tot / key.length + extra) * 10) / 10;
+    const score = Math.round((got + extra) * 10) / 10;
     return { n: key.length, right, wrong, blank, extra: mine.length > key.length ? mine.length - key.length : 0, score };
   }
   function qgResult(id) {
@@ -1919,12 +1921,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     return `<p class="qg-r"><b>${r.score}점</b> · ${r.n}문항 중 ${r.right}개 맞음${list(r.wrong, "틀림")}${list(r.blank, "안 씀")}${warn}</p>`;
   }
   function qgHtml(d) {
-    const s = qg[d.id] || {}, v = x => esc(s[x] ?? "");
-    return `<details class="qg" data-qg-d="${esc(d.id)}"${qgOpen.has(d.id) ? " open" : ""}><summary>⚡ 빠른 채점 <small>정답이랑 내 답만 붙여 넣으면 점수 계산</small></summary>
+    const s = qgSt(d.id), v = x => esc(s[x] ?? ""), q = d.qkey, pts = !!q?.p;
+    return `<details class="qg" data-qg-d="${esc(d.id)}"${qgOpen.has(d.id) ? " open" : ""}><summary>⚡ 빠른 채점 <small>${q ? "정답이 들어 있어요 · 내 답만 넣으면 끝" : "정답이랑 내 답만 붙여 넣으면 점수 계산"}</small></summary>
       <div class="qg-b">
-        <label>정답 번호<input class="qg-in" data-qg="${esc(d.id)}" data-f="k" inputmode="numeric" autocomplete="off" placeholder="예: 45352351432" value="${v("k")}"></label>
+        <label>정답 번호${q ? " <small>미리 넣어 둠</small>" : ""}<input class="qg-in" data-qg="${esc(d.id)}" data-f="k" inputmode="numeric" autocomplete="off" placeholder="예: 45352351432" value="${v("k")}"></label>
         <label>내 답 번호 <small>못 푼 문제는 0</small><input class="qg-in" data-qg="${esc(d.id)}" data-f="a" inputmode="numeric" autocomplete="off" placeholder="예: 45352351432" value="${v("a")}"></label>
-        <div class="qg-n"><label>선택형 만점<input class="qg-in" data-qg="${esc(d.id)}" data-f="t" inputmode="decimal" placeholder="100" value="${v("t")}"></label><label>서답형 득점<input class="qg-in" data-qg="${esc(d.id)}" data-f="w" inputmode="decimal" placeholder="0" value="${v("w")}"></label></div>
+        <div class="qg-n">${pts ? "" : `<label>선택형 만점<input class="qg-in" data-qg="${esc(d.id)}" data-f="t" inputmode="decimal" placeholder="100" value="${v("t")}"></label>`}<label>서답형 득점<input class="qg-in" data-qg="${esc(d.id)}" data-f="w" inputmode="decimal" placeholder="0" value="${v("w")}"></label></div>
+        ${q?.note ? `<p class="qg-r idle">${esc(q.note)}</p>` : ""}
         <div data-qg-out="${esc(d.id)}">${qgResult(d.id)}</div>
         <button class="btn" type="button" data-qgapply="${esc(d.id)}">이 점수를 내 점수로 넣기</button>
       </div></details>`;
@@ -2010,7 +2013,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   // 입력하는 즉시 저장 (칸을 벗어나지 않고 새로고침해도 남도록)
   document.addEventListener("input", e => {
     if (e.target.dataset?.qg) {
-      const id = e.target.dataset.qg; (qg[id] ||= {})[e.target.dataset.f] = e.target.value;
+      const id = e.target.dataset.qg; (qg[id] ||= {})[e.target.dataset.f] = e.target.value;  // 정답 칸을 비우면 미리 넣어 둔 정답 대신 빈 칸
       const out = document.querySelector(`[data-qg-out="${CSS.escape(id)}"]`); if (out) out.innerHTML = qgResult(id);
       return;
     }
