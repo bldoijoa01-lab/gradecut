@@ -385,6 +385,18 @@ h1 span{color:var(--omr)}
 .fhs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fh{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border:1px solid var(--rule);border-radius:14px;text-align:center}
 .finhero .sp{margin-top:14px}
+.qg{grid-column:1/-1;margin:8px 0 0;border:1px dashed var(--rule);border-radius:12px;padding:0 12px}
+.qg summary{cursor:pointer;padding:10px 0;font-size:.84rem;font-weight:700;list-style:none}
+.qg summary::-webkit-details-marker{display:none}
+.qg summary small{font-weight:400;color:var(--muted);margin-left:6px}
+.qg-b{display:grid;gap:10px;padding:0 0 12px}
+.qg-b label{display:grid;gap:4px;font-size:.76rem;color:var(--muted)}
+.qg-in{font:inherit;font-family:var(--mono);font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:9px 10px;width:100%;box-sizing:border-box;letter-spacing:.08em}
+.qg-n{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qg-r{margin:0;font-size:.84rem;line-height:1.5;word-break:keep-all}
+.qg-r b{font-family:var(--mono);font-size:1.4rem;color:var(--me)}
+.qg-r.idle{color:var(--muted);font-size:.78rem}
+.qg-r small{color:var(--muted)}
 .fh-ref{margin:6px 0 2px;font-size:.74rem;color:var(--muted);word-break:keep-all}
 .fh1{border-color:var(--me)}
 .fh2{border-color:var(--omr)}
@@ -1867,6 +1879,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         ${askHtml(d)}
         ${d.weak ? `<p class="weaknote">${d.hiddenEst ? "정보가 적어서 2~4컷 추정·석차·분포는 숨겨 뒀어요. '추정 컷 보기'를 누르면 나오지만 범위가 아주 넓어요." : "정보가 적은 과목이라 추정 컷과 석차의 범위가 아주 넓어요. 참고만 하세요."}</p>` : ""}
         <div class="cuts">${cells}${me}</div>
+        ${qgHtml(d)}
         ${PAIR[d.exam] && parse(d.my)
           ? finHero(d) + (binsOf(d) ? gradeProbHtml(d) + cmpHtml(d) : "")
           : gradeProbHtml(d) + (PAIR[d.exam] && examOver(d) ? "" : goalHtml(d)) + cmpHtml(d) + semRow(d)}
@@ -1882,6 +1895,39 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         </div></details>
       </div>`;
     }).join("");
+  }
+
+  // 빠른 채점: 정답/내 답 번호만 붙여 넣으면 점수를 바로 계산 (입력값은 화면에서만 쓰고 저장 안 함)
+  const qg = {}, qgOpen = new Set();
+  const qgDigits = s => (s || "").replace(/[^0-9]/g, "").split("");
+  function qgCalc(id) {
+    const s = qg[id] || {}, key = qgDigits(s.k), mine = qgDigits(s.a);
+    if (!key.length) return null;
+    const total = Math.min(100, Math.max(0, parseFloat(s.t))) , tot = isNaN(total) ? 100 : total;
+    const extra = Math.max(0, parseFloat(s.w)) || 0;
+    const wrong = [], blank = [];
+    key.forEach((k, i) => { if (mine[i] == null) blank.push(i + 1); else if (mine[i] !== k) wrong.push(i + 1); });
+    const right = key.length - wrong.length - blank.length;
+    const score = Math.round((right * tot / key.length + extra) * 10) / 10;
+    return { n: key.length, right, wrong, blank, extra: mine.length > key.length ? mine.length - key.length : 0, score };
+  }
+  function qgResult(id) {
+    const r = qgCalc(id);
+    if (!r) return `<p class="qg-r idle">정답을 붙여 넣으면 바로 채점해요. 예: 4 5 3 5 2 3 5 1 …</p>`;
+    const list = (a, w) => a.length ? `<br><small>${w} ${a.join(", ")}번</small>` : "";
+    const warn = r.extra ? `<br><small>내 답이 정답보다 ${r.extra}개 더 많아요. 초과분은 무시했어요.</small>` : "";
+    return `<p class="qg-r"><b>${r.score}점</b> · ${r.n}문항 중 ${r.right}개 맞음${list(r.wrong, "틀림")}${list(r.blank, "안 씀")}${warn}</p>`;
+  }
+  function qgHtml(d) {
+    const s = qg[d.id] || {}, v = x => esc(s[x] ?? "");
+    return `<details class="qg" data-qg-d="${esc(d.id)}"${qgOpen.has(d.id) ? " open" : ""}><summary>⚡ 빠른 채점 <small>정답이랑 내 답만 붙여 넣으면 점수 계산</small></summary>
+      <div class="qg-b">
+        <label>정답 번호<input class="qg-in" data-qg="${esc(d.id)}" data-f="k" inputmode="numeric" autocomplete="off" placeholder="예: 45352351432" value="${v("k")}"></label>
+        <label>내 답 번호 <small>못 푼 문제는 0</small><input class="qg-in" data-qg="${esc(d.id)}" data-f="a" inputmode="numeric" autocomplete="off" placeholder="예: 45352351432" value="${v("a")}"></label>
+        <div class="qg-n"><label>선택형 만점<input class="qg-in" data-qg="${esc(d.id)}" data-f="t" inputmode="decimal" placeholder="100" value="${v("t")}"></label><label>서답형 득점<input class="qg-in" data-qg="${esc(d.id)}" data-f="w" inputmode="decimal" placeholder="0" value="${v("w")}"></label></div>
+        <div data-qg-out="${esc(d.id)}">${qgResult(d.id)}</div>
+        <button class="btn" type="button" data-qgapply="${esc(d.id)}">이 점수를 내 점수로 넣기</button>
+      </div></details>`;
   }
 
   function saveScore(id, val) {
@@ -1946,6 +1992,12 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         $("status").textContent = `${t.querySelector("em")?.textContent || ""} 목표로 설정했어요 (기말 ${rank ? t.dataset.grank + "등" : t.dataset.gscore + "점"}).`; render();
         document.querySelector(`[data-mid="${CSS.escape(mid.id)}"]`)?.closest(".sem")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
     }
+    else if (t.dataset.qgapply) {
+      const r = qgCalc(t.dataset.qgapply);
+      if (!r) { $("status").textContent = "정답 번호를 먼저 넣어 주세요."; return; }
+      saveScore(t.dataset.qgapply, String(r.score)); qgOpen.delete(t.dataset.qgapply);
+      $("status").textContent = `채점 결과 ${r.score}점을 내 점수로 넣었어요.`; render();
+    }
     else if (t.id === "planGo") { runPlan(); }
     else if (t.dataset.cumset) { saveScore("plan-t", t.dataset.cumset); $("status").textContent = "목표 평균을 작전표에 넣었어요. '작전표 짜기'를 눌러 주세요."; render(); }
     else if (t.dataset.pg) { const k = "plang-" + t.dataset.pg, cur = rawOf(k); saveScore(k, cur === t.dataset.g ? "" : t.dataset.g); $("status").textContent = "목표 등급을 저장했어요. '작전표 짜기'를 눌러 주세요."; render(); }
@@ -1957,6 +2009,11 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   });
   // 입력하는 즉시 저장 (칸을 벗어나지 않고 새로고침해도 남도록)
   document.addEventListener("input", e => {
+    if (e.target.dataset?.qg) {
+      const id = e.target.dataset.qg; (qg[id] ||= {})[e.target.dataset.f] = e.target.value;
+      const out = document.querySelector(`[data-qg-out="${CSS.escape(id)}"]`); if (out) out.innerHTML = qgResult(id);
+      return;
+    }
     if (e.target.dataset?.score) saveScore(e.target.dataset.score, e.target.value.trim());
     // 쓰는 중에도 범위 밖이면 바로 빨간 테두리 (안내 문구는 칸을 벗어나면 다시 그리면서 나옴)
     if (e.target.dataset?.lo != null && e.target.classList.contains("myin")) {
@@ -1978,6 +2035,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   });
   document.addEventListener("change", e => { if (e.target.dataset?.score) saveScore(e.target.dataset.score, e.target.value.trim()); });
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList?.contains("myin")) e.target.blur(); });
+  document.addEventListener("toggle", e => { const id = e.target.dataset?.qgD; if (id) e.target.open ? qgOpen.add(id) : qgOpen.delete(id); }, true);
   document.addEventListener("focusout", e => { if (e.target.classList?.contains("myin")) setTimeout(render, 0); });
 
   // 화면 테마: auto(휴대폰 설정 따라) / light / dark
