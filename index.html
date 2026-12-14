@@ -118,6 +118,7 @@ h1 span{color:var(--omr)}
 .gp-big span{font-size:.9rem;font-weight:700}
 .gprob .sp-bar{background:color-mix(in srgb,var(--omr) 10%,var(--surface))}
 .gprob.sure .gp-big b{font-family:var(--sans);font-size:1.8rem}
+.sp-sens{margin:2px 0 0;font-size:.74rem;color:var(--muted)}.sp-sens b{color:var(--ink,inherit)}
 .gp-why{margin:0;font-size:.76rem;color:var(--muted);white-space:pre-line}
 .cell b.rng{font-size:.92rem;color:var(--ink);text-decoration:underline dotted var(--omr);text-underline-offset:3px;white-space:nowrap}
 .cell small.mid{font-size:.6rem;color:var(--muted);white-space:nowrap}
@@ -1357,12 +1358,14 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   }
   const semNote = (fin, mid) => { const pn = penOf(mid); return `${mid && mid.hideNeeds ? "" : "'기말 몇 등 안'은 학기말에 그 등급 이상일 확률이 50%를 넘는 기말 등수예요. 괄호 속 범위는 중간을 잘 본 사람이 기말도 잘 보는 정도(알 수 없어서 여러 경우를 섞음)에 따른 차이예요. "}${fin ? "" : mid && mid.fdiff ? `기말 분포는 아직 몰라서 중간과 비슷한 모양에서 출발하되, 시험지를 비교해(${mid.fdiff.why}) 기말이 중간보다 약 ${mid.fdiff.dx}점 ${mid.fdiff.dx >= 0 ? "쉽고" : "어렵고"} 점수가 ${mid.fdiff.k < 1 ? "더 모인다" : mid.fdiff.k > 1 ? "더 퍼진다" : "비슷하게 퍼진다"}고 보았어요(난이도 불확실성 ±${mid.fdiff.w}점은 섞어 둠). ` : "기말 분포는 아직 몰라서 중간과 비슷한 모양이라고 보고, 점수 범위에는 기말이 중간보다 8점까지 쉽거나 어렵고, 점수가 25%까지 더 모이거나 퍼지는 경우를 넣었어요. "}${pn && pn.on ? `수행평가는 ${pn.n}명은 ${pn.d}점 깎였고 나머지는 모두 만점(50점)이라고 보고` : "수행평가는 다른 학생들은 모두 만점(50점)이라고 보고"}, 내 수행 점수만 넣어 계산해요(비워 두면 만점). 수행 1점은 중간+기말 합계 4점과 같아요.`; };
   // 확률 블록: 기말 x점일 때 학기말 등급 확률 (슬라이더를 움직이면 이 블록만 다시 그림)
+  // 가정(상관·난이도·퍼짐)마다 1등급 확률이 얼마나 달라지는지: 가장 낮은 경우~가장 높은 경우 (차이가 작으면 null)
+  function sensOf(v) { const lo = Math.min(...v), hi = Math.max(...v); return hi - lo >= 0.06 ? [lo, hi] : null; }
   function semGp(mid, fin, fx, pstr) {
     const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
     if (!M || !m) return null;
     const perf = p ? p.n : 50, tot = m.n + fx + 4 * (perf - 50);
     const rk = semRank(M.N, M.sets.map(x => semP(x.s, tot)));
-    return { gp: semProbs(M, tot), raw: perf + (m.n + fx) / 4, perf, m, rk, N: M.N };
+    return { gp: semProbs(M, tot), raw: perf + (m.n + fx) / 4, perf, m, rk, N: M.N, sens: sensOf(M.sets.map(x => semProbs(M, tot, [x])[0])) };
   }
   // 목표 등수 기준: 경우(난이도 dx, 퍼짐 k)마다 기말 r등이 몇 점인지 바꿔서 그 경우의 확률을 구해 평균.
   // 등수로 정하면 난이도가 달라도 같은 자리라서 난이도 불확실성이 빠짐
@@ -1370,13 +1373,14 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
     if (!M || !m) return null;
     const perf = p ? p.n : 50, adj = 4 * (perf - 50), q = M.scoreAtRank(rr);
-    const gp = [0, 0, 0, 0, 0], fs = [], ps = [];
+    const gp = [0, 0, 0, 0, 0], fs = [], ps = [], sv = [];
     for (const set of M.sets) {
       const f = Math.max(0, Math.min(100, M.mu + set.k * (q - M.mu) + set.dx)); fs.push(f);
       ps.push(semP(set.s, m.n + f + adj));
-      semProbs(M, m.n + f + adj, [set]).forEach((v, g) => { gp[g] += v / M.sets.length; });
+      const pv = semProbs(M, m.n + f + adj, [set]); sv.push(pv[0]);
+      pv.forEach((v, g) => { gp[g] += v / M.sets.length; });
     }
-    return { gp, q, lo: Math.min(...fs), hi: Math.max(...fs), N: M.N, rk: semRank(M.N, ps) };
+    return { sens: sensOf(sv), gp, q, lo: Math.min(...fs), hi: Math.max(...fs), N: M.N, rk: semRank(M.N, ps) };
   }
   // 과목마다 한마디: 목표를 바꿔도 안 바뀌게, 기말도 중간 등수 그대로라고 본 확률로 정함 (기말 점수가 있으면 그 점수로)
   function semComment(gp, over = false, done = false) {
@@ -1400,12 +1404,12 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (top === 3) return "🌱 4등급권이에요. 한 번에 뒤집긴 어려워도 기말에서 올릴 여지는 있어요.";
     return over ? "🧗 4등급 아래 자리예요. 성적표가 나오면 정확한 자리를 확인해 봐요." : "🧗 기말에서 많이 올려야 해요. 아래 '등급별 기말 목표'에서 필요한 등수를 확인해 봐요.";
   }
-  const gpBlock = (gp, key, compact = false) => {
+  const gpBlock = (gp, key, compact = false, sens = null) => {
     const top = topGrade(gp);
     const big = compact ? "" : `<div class="sp-big"><b${cntAttr(gp[0], "semp-" + (key || ""))}>${pctTxt(gp[0])}</b><span>학기말 1등급 확률${top > 0 ? ` · 가장 유력한 건 ${top + 1}등급 (${pctTxt(gp[top])})` : ""}</span></div>`;
     return `${big}
       <div class="sp-bar" aria-hidden="true">${gp.map((p, k) => `<i class="g${k + 1}" data-mv="semb-${esc(key || "")}-${k}" style="width:${p >= 0.005 ? p * 100 : 0}%"></i>`).join("")}</div>
-      <p class="sp-leg">${gp.map((p, k) => p >= 0.005 ? `<span class="g${k + 1}">${k + 1}등급 ${pctTxt(p)}</span>` : "").join("")}</p>`;
+      <p class="sp-leg">${gp.map((p, k) => p >= 0.005 ? `<span class="g${k + 1}">${k + 1}등급 ${pctTxt(p)}</span>` : "").join("")}</p>${sens && !compact ? `<p class="sp-sens">1등급 확률은 가정(중간 → 기말 상관·난이도)에 따라 <b>${pctTxt(sens[0])} ~ ${pctTxt(sens[1])}</b>까지 달라져요. 위 숫자는 그 평균이에요.</p>` : ""}`;
   };
   // ------------------------------------------------ 작전표: 목표 평균 등급을 맞추려면 어느 과목 기말을 얼마나 올릴까
   // 과목마다 '기말 등수 → 학기말 기대 등급' 곡선(반 인원의 5%씩 앞당긴 지점들)을 구하고, 같은 노력(반 인원의 5%)당
@@ -1512,7 +1516,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const r = semGpRank(mid, fin, rr, pstr); if (!r) return "";
     const pct = rr / r.N * 100;
     return `<div class="sp"><p class="sp-h">${guessed ? "기말도 중간과 비슷한 " : "기말 "}<b>${rr}등</b>이면 <small>(${r.N}명 중 상위 ${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%)</small></p>
-      ${gpBlock(r.gp, mid.id)}${semRkHtml(r.rk, r.N)}
+      ${gpBlock(r.gp, mid.id, false, r.sens)}${semRkHtml(r.rk, r.N)}
       <p class="rawme">기말 ${rr}등은 점수로 약 <b>${Math.round(r.q)}</b>점 <small>참고용 · 기말 난이도·점수 퍼짐에 따라 ${Math.round(r.lo)}~${Math.round(r.hi)}점</small></p></div>`;
   }
   const pctTxt = p => p >= 0.995 ? "99% 이상" : p > 0 && p < 0.01 ? "1% 미만" : Math.round(p * 100) + "%";
@@ -1521,7 +1525,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (mid.compact) return `<div class="sp">${gpBlock(r.gp, mid.id, true)}
       <p class="rawme">학기말 원점수 <b>${num(r.raw)}</b>점 <small>중간 ${esc(r.m.raw)}×25% + 기말 ${num(fx)}×25% + 수행 ${num(r.perf)}</small></p></div>`;
     return `<div class="sp"><p class="sp-h">${guessed ? "기말도 중간과 같은 " : "기말 "}<b>${num(fx)}</b>점이면</p>
-      ${gpBlock(r.gp, mid.id)}${semRkHtml(r.rk, r.N)}
+      ${gpBlock(r.gp, mid.id, false, r.sens)}${semRkHtml(r.rk, r.N)}
       <p class="rawme">학기말 원점수 <b>${num(r.raw)}</b>점 <small>참고용 · 중간 ${esc(r.m.raw)}×25% + 기말 ${num(fx)}×25% + 수행 ${num(r.perf)}</small></p></div>`;
   }
   function semHtml(mid, fin, fstr, note = true, pstr = "", slider = false, rstr = "") {
@@ -1690,7 +1694,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${Math.abs(fr.fd.dx)}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
     const rk = [fr ? fr.tie ? `이번 기말 1등 (100점 ${fr.tie}명 동석차) · ${fr.N}명 중 상위 ${pctOf(fr.tie, fr.N)}` : `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등${fr.lo !== fr.hi ? ` (${fr.real ? "동석차 " : "범위 "}${rng(fr.lo, fr.hi)})` : ""} · ${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
     const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: true });
-    return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
+    return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id, false, sg.sens)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
       <p class="fh-ref">참고용 · ${rk}</p>
       <details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
   }
