@@ -1215,12 +1215,31 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     }
     return out;
   }
-  // 분포 그래프 구간 인원 → 누적확률 u의 점수 (구간 안은 고르게)
+  // 분포 누적확률 u의 점수: 정밀 석차 모델(rx/r50)이 있으면 0.5점 단위 역보간, 없으면 5점 구간 인원 균등 보간
   function invOf(d) {
     const bins = binsOf(d); if (!bins) return null;
+    const N = parseFloat(d.n) || 0;
+    if (Array.isArray(d.rx) && Array.isArray(d.r50) && d.rx.length === d.r50.length && d.rx.length > 2 && N > 0) {
+      const n = d.rx.length, cdf = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        cdf[i] = Math.max(0, Math.min(1, 1 - (d.r50[i] - 0.5) / N));
+        if (i > 0 && cdf[i] < cdf[i - 1]) cdf[i] = cdf[i - 1];
+      }
+      if (d.rx[0] <= 0) cdf[0] = 0;
+      if (d.rx[n - 1] >= 100) cdf[n - 1] = 1;
+      return u => {
+        if (u <= cdf[0]) return d.rx[0];
+        if (u >= cdf[n - 1]) return d.rx[n - 1];
+        let a = 0, b = n - 1;
+        while (a + 1 < b) { const c = (a + b) >> 1; if (cdf[c] <= u) a = c; else b = c; }
+        const span = cdf[b] - cdf[a];
+        return span > 1e-9 ? d.rx[a] + (u - cdf[a]) / span * (d.rx[b] - d.rx[a]) : d.rx[b];
+      };
+    }
     const tot = bins.reduce((s, b) => s + b.n, 0); if (!tot) return null;
     return u => { let t = u * tot; for (const b of bins) { if (t <= b.n && b.n) return b.lo + t / b.n * 5; t -= b.n; } return 100; };
   }
+  const dxqAt = (a, u) => { const t = u < 0.5 ? u * 2 : (u - 0.5) * 2; return u < 0.5 ? a[0] + (a[1] - a[0]) * t : a[1] + (a[2] - a[1]) * t; };
   const semCache = {}, needCache = {};
   // 수행평가에서 다른 학생 일부가 감점된 과목(d.perf_pen = {n: 기본 인원, why}): 감점 점수·인원은 사용자가 넣음 (비우면 감점 없음)
   // 수행 1점 = 중간+기말 합계 4점이라, 그 학생들의 합계를 4×감점만큼 낮춰서 계산
@@ -1233,9 +1252,10 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   function semModel(mid, fin) {
     const pen = penOf(mid);
     const fd = !fin && mid.fdiff ? mid.fdiff : null;   // 시험지 비교로 정한 기말 난이도(없으면 -8·0·+8점과 0.75·1·1.25배를 똑같이 섞음)
+    const fp = !fin && mid.fperfect ? mid.fperfect : 0;   // 기말 만점자 수(상위 fp/N 비율을 100점으로 고정)
     const rhos = fd && fd.rho ? fd.rho : RHOS;   // 중간 1등급이던 사람이 기말에도 1등급으로 남는 비율 같은 실제 정보가 있으면 상관을 직접 지정
     const shifts = fin ? [0] : fd ? [fd.dx - fd.w, fd.dx, fd.dx + fd.w] : SHIFTS, scales = fin ? [1] : fd ? [fd.k * 0.88, fd.k, fd.k * 1.12] : SCALES;
-    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
+    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") + (fp ? "|P" + fp : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
     if (key in semCache) return semCache[key];
     const N = parseFloat(mid.n) || 0, im = invOf(mid), jf = fin ? invOf(fin) : im;
     if (!N || !im || !jf) return semCache[key] = null;
@@ -1248,18 +1268,23 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       Z1[i] = R * Math.cos(a); Z3[i] = R * Math.sin(a); X[i] = im(Phi(Z1[i]));
     }
     const kpen = pen && pen.on ? Math.round(pen.n / N * DRAWS) : 0, sh = pen && pen.on ? 4 * pen.d : 0;   // 뽑힌 학생들은 서로 같은 조건이라 앞쪽 kpen명이 감점된 학생
+    const cutP = fp > 0 ? 1 - fp / N : 2;
     const sets = [];
     for (const rho of rhos) {
-      const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS), Q = fd && fd.dxq ? new Float64Array(DRAWS) : null;
+      const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS), PU = new Float64Array(DRAWS), Q = fd && fd.dxq ? new Float64Array(DRAWS) : null;
       for (let i = 0; i < DRAWS; i++) {
         const pu = Phi(rho * Z1[i] + c * Z3[i]);   // 기말에서의 위치(0=꼴찌, 1=1등)
-        Y[i] = jf(pu);
+        PU[i] = pu; Y[i] = jf(pu);
         // 점수대별 난이도: dxq=[상위, 중위, 하위]에서의 난이도 차이를 기말 위치에 따라 이어서 씀 (dx와의 차이만 더함)
-        if (Q) { const u = 1 - pu, t = u < 0.5 ? u * 2 : (u - 0.5) * 2, a = fd.dxq; Q[i] = (u < 0.5 ? a[0] + (a[1] - a[0]) * t : a[1] + (a[2] - a[1]) * t) - fd.dx; }
+        if (Q) Q[i] = dxqAt(fd.dxq, 1 - pu) - fd.dx;
       }
       for (const dx of shifts) for (const k of scales) {
         const s = new Float64Array(DRAWS);
-        for (let i = 0; i < DRAWS; i++) s[i] = X[i] + Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0))) - (i < kpen ? sh : 0);
+        for (let i = 0; i < DRAWS; i++) {
+          let y = Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0)));
+          if (fp > 0) y = PU[i] >= cutP ? 100 : Math.min(99.5, y);
+          s[i] = X[i] + y - (i < kpen ? sh : 0);
+        }
         sets.push({ s: s.sort(), rho, dx, k });
       }
     }
@@ -1663,13 +1688,19 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const N = parseFloat(mid.n) || 0; if (!N) return null;
     const fd = fin.diff || { dx: 0, w: 8, k: 1 }, mu = parseFloat(mid.avg) || 55;
     // 기말 x점 = 중간 눈금으로 환산하면 mu + (x − dx − mu)/k 점 (기말이 dx점 쉬우면 같은 점수의 값이 낮아짐)
-    const x = parse(fin.my).n, at = d0 => simAt(mid, Math.max(0, Math.min(100, mu + (x - d0 - mu) / fd.k)));
+    const x = parse(fin.my).n, at = (d0, k0 = fd.k) => simAt(mid, Math.max(0, Math.min(100, mu + (x - d0 - mu) / k0)));
     if (fin.perfect && x >= 99.95) return { mc: 1, lo: 1, hi: 1, N, real: false, tie: fin.perfect, fd: fin.diff || null };   // 만점자 수를 아는 경우: 100점이면 공동 1등
-    const c = at(fd.dx), best = at(fd.dx - fd.w), worst = at(fd.dx + fd.w); if (!c || !best || !worst) return null;
+    const c0 = at(fd.dx, fd.k); if (!c0) return null;
+    const dxEff = fd.dxq ? dxqAt(fd.dxq, Math.max(0, Math.min(1, c0.mid / N))) : fd.dx;
+    const c = fd.dxq ? at(dxEff, fd.k) : c0; if (!c) return null;
+    const ks = fin.diff ? [fd.k * 0.88, fd.k, fd.k * 1.12] : [fd.k], ds = [dxEff - fd.w, dxEff, dxEff + fd.w];
+    const all = [];
+    for (const d0 of ds) for (const k0 of ks) { const v = at(d0, k0); if (v) all.push(v.mid); }
+    if (!all.length) return null;
     // 만점자 수를 아는 경우: 만점이 아니면 그 사람들보다 뒤라서 등수가 (만점자 수 + 1)등보다 앞설 수 없음
     const floor = fin.perfect && x < 99.95 ? parseInt(fin.perfect) + 1 : 1;
     const r = v => Math.max(floor, Math.min(N, v));
-    const lo = r(best.mid), hi = Math.max(lo, r(worst.mid));
+    const lo = r(Math.min(...all)), hi = Math.max(lo, r(Math.max(...all)));
     let mc = r(c.mid); if (floor > 1 && mc <= floor) mc = Math.round((lo + hi) / 2);   // 바닥에 걸려 있으면 범위 가운데로
     return { mc, lo, hi, N, real: false, fd: fin.diff || null };
   }
@@ -2213,7 +2244,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   };
   fetch("cuts.json", { cache: "no-store" }).then(r => r.json()).then(j => {
     docs = j.subjects || [];
-    for (const f of docs) if (f.diff && PAIR[f.exam]) { const m = docs.find(x => x.exam === PAIR[f.exam] && x.subject === f.subject); if (m) m.fdiff = f.diff; }
+    for (const f of docs) if ((f.diff || f.perfect) && PAIR[f.exam]) { const m = docs.find(x => x.exam === PAIR[f.exam] && x.subject === f.subject); if (m) { if (f.diff) m.fdiff = f.diff; if (f.perfect) m.fperfect = parseInt(f.perfect) || 0; } }
     if (j.validation) $("validation").textContent = `계산 방법 검증: 이미 아는 실제 컷 ${j.validation.total}개를 하나씩 숨기고 나머지 정보로 맞혀 봤더니 ${j.validation.coverage}개가 90% 범위 안에 들어왔어요 (평균 오차 ${j.validation.mae}점).` + (j.validation.note ? " " + j.validation.note : "");
     const when = fmt(j.updated);
     $("asof").textContent = when ? `${when} 기준 등급컷` : "등급컷 기준 시각 미정";
