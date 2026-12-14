@@ -62,8 +62,10 @@
 ## 전자칠판용 데이터 (board.json)
 - 주소: 사이트 루트의 `board.json` (GitHub Pages라서 다른 앱에서 그대로 fetch 가능)
 - 만들기: `node tools/make_board.js` (cuts.json을 바꾼 뒤 다시 실행해서 같이 커밋. 안 하면 테스트가 알려 줌)
-- 내용: 기말 과목마다 `cuts[]` = 1~4등급 `{grade, rank, sum, sum_lo, sum_hi, raw, text}`
+- 내용: 기말 과목마다 `cuts[]` = 1~4등급 `{grade, rank, sum, sum_lo, sum_hi, safe, edge, raw, text, text_short}`
   - `sum`: 수행 만점일 때 중간+기말(200점 만점) 합계가 이 이상이면 그 등급권 (가운데 값), `sum_lo~sum_hi`는 불확실 범위
   - `raw`: 학기말 원점수(50 + 합/4), `text`: 바로 띄울 문구 ("중간+기말 합 170점 이상")
   - `basis`: `estimated`(기말 컷 없음, 추정) / `actual`(기말 실제 분포 사용), `diff`: 기말 난이도 근거
   - 맨 위 `assumption`에 가정(다른 학생 수행도 만점)이 문장으로 들어 있어서 화면에 같이 띄우면 됨
+  - `safe`: 이 합계 이상이면 어떤 가정에서도 그 등급권(안정권), `edge`~`safe`: 경계(기말 컷에 따라 갈림), `edge` 미만: 어려움. 1~4등급 모두 같은 방식
+  - `text`: "1등급 · 합 178점 이상 안정권 · 161~178점 경계", `text_short`: "합 170점 이상"(가운데 값)

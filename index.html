@@ -2196,7 +2196,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       const cuts = [0, 1, 2, 3].map(g => {
         const q = 1 - M.R[g] / M.N, v = M.sets.map(x => x.s[Math.min(x.s.length - 1, Math.max(0, Math.floor(q * x.s.length)))]);
         const sum = r1(med(v)), lo = r1(Math.min(...v)), hi = r1(Math.max(...v));
-        return { grade: g + 1, rank: M.R[g], sum, sum_lo: lo, sum_hi: hi, raw: r1(50 + sum / 4), text: `중간+기말 합 ${Math.round(sum)}점 이상` };
+        const safe = Math.ceil(hi), edge = Math.floor(lo);   // 안정권: 어느 경우에서도 넘는 선 / 경계: 이보다 낮으면 어려움
+        return { grade: g + 1, rank: M.R[g], sum, sum_lo: lo, sum_hi: hi, safe, edge, raw: r1(50 + sum / 4), text: `${g + 1}등급 · 합 ${safe}점 이상 안정권 · ${edge}~${safe}점 경계`, text_short: `합 ${Math.round(sum)}점 이상` };
       });
       out.push({ id: fin.id, subject: fin.subject, exam: fin.exam, credits: fin.cr || null, n: M.N, finished: examOver(fin),
         basis: real ? "actual" : "estimated", diff: real ? null : (mid.fdiff ? { dx: mid.fdiff.dx, w: mid.fdiff.w, why: mid.fdiff.why } : null),
