@@ -1222,16 +1222,18 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (top === 3) return "🌱 4등급권이에요. 한 번에 뒤집긴 어려워도 기말에서 올릴 여지는 있어요.";
     return over ? "🧗 4등급 아래 자리예요. 성적표가 나오면 정확한 자리를 확인해 봐요." : "🧗 기말에서 많이 올려야 해요. 아래 '등급별 기말 목표'에서 필요한 등수를 확인해 봐요.";
   }
-  const gpBlock = (gp, key, compact = false, sens = null, attr = null) => {
+  // 큰 숫자가 곧 확률(가정을 가능성 비중으로 섞은 값). 가정에 따른 흔들림은 화면 위가 아니라 '계산 근거'에서만 보여 줌
+  const sensNote = (sens, attr) => {
+    const parts = attr ? [["기말 난이도", attr.diff], ["중간→기말 상관", attr.rho], ["중간 추정", attr.mid]].filter(x => x[1] >= 10).map(([l, v]) => `${l} ${v}%`) : [];
+    if (!sens && !parts.length) return "";
+    return `<p class="fh-note">위 확률은 가정(중간 → 기말 상관·기말 난이도)을 가능성 비중으로 섞은 값이에요.${sens ? ` 가정을 하나씩 따로 보면 1등급 확률이 ${pctTxt(sens[0])} ~ ${pctTxt(sens[1])} 사이에서 움직여요.` : ""}${parts.length ? ` 흔들림의 원인: ${parts.join(" · ")}.` : ""}</p>`;
+  };
+  const gpBlock = (gp, key, compact = false) => {
     const top = topGrade(gp);
     const big = compact ? "" : `<div class="sp-big"><b${cntAttr(gp[0], "semp-" + (key || ""))}>${pctTxt(gp[0])}</b><span>학기말 1등급 확률${top > 0 ? ` · 가장 유력한 건 ${top + 1}등급 (${pctTxt(gp[top])})` : ""}</span></div>`;
-    const attrTxt = attr ? (() => {
-      const parts = [["기말 난이도", attr.diff], ["중간→기말 상관", attr.rho], ["중간 추정", attr.mid]].filter(x => x[1] >= 10).map(([l, v]) => `${l} ${v}%`);
-      return parts.length ? `<p class="sp-sens">변동 요인: ${parts.join(" · ")}</p>` : "";
-    })() : "";
     return `${big}
       <div class="sp-bar" aria-hidden="true">${gp.map((p, k) => `<i class="g${k + 1}" data-mv="semb-${esc(key || "")}-${k}" style="width:${p >= 0.005 ? p * 100 : 0}%"></i>`).join("")}</div>
-      <p class="sp-leg">${gp.map((p, k) => p >= 0.005 ? `<span class="g${k + 1}">${k + 1}등급 ${pctTxt(p)}</span>` : "").join("")}</p>${sens && !compact ? `<p class="sp-sens">1등급 확률은 가정(중간 → 기말 상관·난이도)에 따라 <b>${pctTxt(sens[0])} ~ ${pctTxt(sens[1])}</b>까지 달라져요. 위 숫자는 그 평균이에요.</p>${attrTxt}` : ""}`;
+      <p class="sp-leg">${gp.map((p, k) => p >= 0.005 ? `<span class="g${k + 1}">${k + 1}등급 ${pctTxt(p)}</span>` : "").join("")}</p>`;
   };
   const pctTxt = p => p >= 0.995 ? "99% 이상" : p > 0 && p < 0.01 ? "1% 미만" : Math.round(p * 100) + "%";
   const perfKey = mid => "perf-" + mid.id;
@@ -1330,10 +1332,10 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const rk = [fr ? fr.tie ? `이번 기말 1등 (100점 ${fr.tie}명 동석차) · ${fr.N}명 중 상위 ${pctOf(fr.tie, fr.N)}` : `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등${fr.lo !== fr.hi ? ` (${fr.real ? "동석차 " : "범위 "}${rng(fr.lo, fr.hi)})` : ""} · ${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
     const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: true });
     const tr = finTrust(fin, mid);
-    return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id, false, sg.sens, sg.attr)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
+    return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
       <p class="fh-trust"><span class="tbadge ${tr.cls}">${tr.label}</span><span>${tr.desc}</span></p>
       <p class="fh-ref">참고용 · ${rk}</p>
-      <details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
+      <details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}${sensNote(sg.sens, sg.attr)}<p class="fh-note">${how}</p></details></div>`;
   }
   // 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상 안내
   function semRow(fin) {
