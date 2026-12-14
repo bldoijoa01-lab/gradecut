@@ -45,15 +45,17 @@ def main():
         pairs = [tuple(map(float, l.split(","))) for l in open(path) if l.strip()]
     if len(pairs) < 8: sys.exit(f"쌍이 {len(pairs)}개뿐이에요. 8개 이상 모이면 다시 돌리세요.")
     mid, lo, hi = fit(pairs)
-    # 사이트는 세 가지 경우를 같은 비중으로 섞음: 범위의 양 끝과 가운데 (0.3~0.97로 제한)
+    # 사이트는 세 가지 경우를 0.2·0.6·0.2 비중으로 섞음: 범위의 양 끝과 가운데 (0.3~0.97로 제한)
     clip = lambda v: round(min(0.97, max(0.3, v)), 2)
     out = [clip(lo), clip(mid), clip(hi)]
     print(f"쌍 {len(pairs)}개 → rho 가운데 {mid:.2f} (90% 범위 {lo:.2f}~{hi:.2f})\n사이트에 넣을 값: rho={out}")
     if "--apply" in a:
         sid = a[a.index("--apply") + 1]; p = "cuts.json"; d = json.load(open(p, encoding="utf-8"))
         doc = next((x for x in d["subjects"] if x["id"] == sid), None)
-        if not doc or "diff" not in doc: sys.exit("그 문서에 diff가 없어요. cuts.json을 직접 고치세요.")
-        doc["diff"]["rho"] = out; json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        if not doc: sys.exit("그 문서 id를 찾지 못했어요.")
+        if "diff" in doc: doc["diff"]["rho"] = out
+        else: doc["rho"] = out
+        json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         print("cuts.json에 반영했어요.")
 
 if __name__ == "__main__": main()
