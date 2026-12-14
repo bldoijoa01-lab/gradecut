@@ -1216,13 +1216,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     return out;
   }
   // 분포 누적확률 u의 점수: 정밀 석차 모델(rx/r50)이 있으면 0.5점 단위 역보간, 없으면 5점 구간 인원 균등 보간
-  function invOf(d) {
+  function invOf(d, col = "r50") {
     const bins = binsOf(d); if (!bins) return null;
-    const N = parseFloat(d.n) || 0;
-    if (Array.isArray(d.rx) && Array.isArray(d.r50) && d.rx.length === d.r50.length && d.rx.length > 2 && N > 0) {
+    const N = parseFloat(d.n) || 0, rcol = Array.isArray(d[col]) ? d[col] : d.r50;
+    if (Array.isArray(d.rx) && Array.isArray(rcol) && d.rx.length === rcol.length && d.rx.length > 2 && N > 0) {
       const n = d.rx.length, cdf = new Float64Array(n);
       for (let i = 0; i < n; i++) {
-        cdf[i] = Math.max(0, Math.min(1, 1 - (d.r50[i] - 0.5) / N));
+        cdf[i] = Math.max(0, Math.min(1, 1 - (rcol[i] - 0.5) / N));
         if (i > 0 && cdf[i] < cdf[i - 1]) cdf[i] = cdf[i - 1];
       }
       if (d.rx[0] <= 0) cdf[0] = 0;
@@ -1255,21 +1255,33 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const fp = !fin && mid.fperfect ? mid.fperfect : 0;   // 기말 만점자 수(상위 fp/N 비율을 100점으로 고정)
     const rhos = fd && fd.rho ? fd.rho : RHOS;   // 중간 1등급이던 사람이 기말에도 1등급으로 남는 비율 같은 실제 정보가 있으면 상관을 직접 지정
     const shifts = fin ? [0] : fd ? [fd.dx - fd.w, fd.dx, fd.dx + fd.w] : SHIFTS, scales = fin ? [1] : fd ? [fd.k * 0.88, fd.k, fd.k * 1.12] : SCALES;
-    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") + (fp ? "|P" + fp : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
+    const hasMidUnc = Array.isArray(mid.r05) && Array.isArray(mid.r95) && mid.rk_widths && mid.rk_widths[1] >= 0.03;
+    const mCols = hasMidUnc ? ["r05", "r50", "r95"] : ["r50"];
+    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") + (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
     if (key in semCache) return semCache[key];
-    const N = parseFloat(mid.n) || 0, im = invOf(mid), jf = fin ? invOf(fin) : im;
+    const N = parseFloat(mid.n) || 0, im = invOf(mid, "r50"), jf = fin ? invOf(fin, "r50") : im;
     if (!N || !im || !jf) return semCache[key] = null;
     const fb = binsOf(fin || mid), ft = fb.reduce((a, b) => a + b.n, 0);
     const mu = fb.reduce((a, b) => a + b.n * (b.lo + 2.5), 0) / ft;    // 기말 기준 분포의 평균
     // 모든 경우에 같은 난수를 쓴다(공통 난수): 경우끼리의 차이가 가정 차이만 반영하도록 (안 그러면 표본 잡음으로 범위가 부풀려짐)
-    const r = rng(20261024), Z1 = new Float64Array(DRAWS), Z3 = new Float64Array(DRAWS), X = new Float64Array(DRAWS);
+    const r = rng(20261024), Z1 = new Float64Array(DRAWS), Z3 = new Float64Array(DRAWS), uMid = new Float64Array(DRAWS);
     for (let i = 0; i < DRAWS; i++) {
       const R = Math.sqrt(-2 * Math.log(Math.max(r(), 1e-12))), a = 2 * Math.PI * r();
-      Z1[i] = R * Math.cos(a); Z3[i] = R * Math.sin(a); X[i] = im(Phi(Z1[i]));
+      Z1[i] = R * Math.cos(a); Z3[i] = R * Math.sin(a); uMid[i] = Phi(Z1[i]);
     }
+    const Xs = mCols.map(col => { const ic = invOf(mid, col), a = new Float64Array(DRAWS); for (let i = 0; i < DRAWS; i++) a[i] = ic(uMid[i]); return a; });
     const kpen = pen && pen.on ? Math.round(pen.n / N * DRAWS) : 0, sh = pen && pen.on ? 4 * pen.d : 0;   // 뽑힌 학생들은 서로 같은 조건이라 앞쪽 kpen명이 감점된 학생
     const cutP = fp > 0 ? 1 - fp / N : 2;
-    const sets = [];
+    const evalY = (Y, PU, Q, dx, k) => {
+      const out = new Float64Array(DRAWS); let sum = 0;
+      for (let i = 0; i < DRAWS; i++) {
+        let y = Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0)));
+        if (fp > 0) y = PU[i] >= cutP ? 100 : Math.min(99.5, y);
+        out[i] = y; sum += y;
+      }
+      return { out, mean: sum / DRAWS };
+    };
+    const sets = [], calByK = {};
     for (const rho of rhos) {
       const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS), PU = new Float64Array(DRAWS), Q = fd && fd.dxq ? new Float64Array(DRAWS) : null;
       for (let i = 0; i < DRAWS; i++) {
@@ -1278,23 +1290,62 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         // 점수대별 난이도: dxq=[상위, 중위, 하위]에서의 난이도 차이를 기말 위치에 따라 이어서 씀 (dx와의 차이만 더함)
         if (Q) Q[i] = dxqAt(fd.dxq, 1 - pu) - fd.dx;
       }
-      for (const dx of shifts) for (const k of scales) {
-        const s = new Float64Array(DRAWS);
-        for (let i = 0; i < DRAWS; i++) {
-          let y = Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0)));
-          if (fp > 0) y = PU[i] >= cutP ? 100 : Math.min(99.5, y);
-          s[i] = X[i] + y - (i < kpen ? sh : 0);
+      for (const k of scales) {
+        let calDelta = 0;
+        if (fd && fd.avg != null) {
+          let loD = -25, hiD = 25;
+          for (let it = 0; it < 16; it++) {
+            const midD = (loD + hiD) / 2;
+            if (evalY(Y, PU, Q, fd.dx + midD, k).mean < fd.avg) loD = midD; else hiD = midD;
+          }
+          calDelta = (loD + hiD) / 2;
         }
-        sets.push({ s: s.sort(), rho, dx, k });
+        if (!(k in calByK)) calByK[k] = shifts[shifts.length >> 1] + calDelta;
+        for (const dx0 of shifts) {
+          const dx = dx0 + calDelta, yArr = evalY(Y, PU, Q, dx, k).out;
+          for (const X of Xs) {
+            const s = new Float64Array(DRAWS);
+            for (let i = 0; i < DRAWS; i++) s[i] = X[i] + yArr[i] - (i < kpen ? sh : 0);
+            sets.push({ s: s.sort(), rho, dx, dx0, k });
+          }
+        }
       }
     }
-    // 기말에서 x점 이상인 인원 (난이도 차이 없고 퍼짐이 k배일 때) → '기말 몇 등 안'으로 바꿀 때 씀
-    const k0 = scales[1], above = (x, k = k0) => { const y = mu + (x - mu) / k;
-      return N * fb.reduce((a, b) => a + (y <= b.lo ? b.n : y < b.lo + 5 ? b.n * (b.lo + 5 - y) / 5 : 0), 0) / ft; };
-    // 기말 r등 자리의 점수 (난이도 차이 없고 퍼짐 그대로일 때): above(x) = r 인 x
-    const scoreAtRank = rr => { let a = 0, b = 100; if (above(0) <= rr) return 0;
-      for (let i = 0; i < 40; i++) { const c = (a + b) / 2; if (above(c) > rr) a = c; else b = c; } return (a + b) / 2; };
-    return semCache[key] = { key, sets, rhos, N, mu, above, scoreAtRank, shifts, scales, dxc: shifts[1], fd, R: [0.10, 0.34, 0.66, 0.90].map(q => Math.floor(q * N + 0.5)) };
+    const k0 = scales[scales.length >> 1], s0 = shifts[shifts.length >> 1];
+    const calDxc = k => (k in calByK ? calByK[k] : s0);
+    // 중간고사 x점의 등수 (정밀 rx/r50이 있으면 0.5점 단위, 없으면 5점 막대)
+    const mb = binsOf(mid), mt = mb.reduce((a, b) => a + b.n, 0);
+    const above = x => {
+      if (Array.isArray(mid.rx) && Array.isArray(mid.r50) && mid.rx.length === mid.r50.length && mid.rx.length > 2) {
+        const rx = mid.rx, r50 = mid.r50, n = rx.length;
+        if (x <= rx[0]) return r50[0];
+        if (x >= rx[n - 1]) return r50[n - 1];
+        let a = 0, b = n - 1;
+        while (a + 1 < b) { const c = (a + b) >> 1; if (rx[c] <= x) a = c; else b = c; }
+        const span = rx[b] - rx[a];
+        return span > 1e-9 ? r50[a] + (x - rx[a]) / span * (r50[b] - r50[a]) : r50[b];
+      }
+      return N * mb.reduce((a, b) => a + (x <= b.lo ? b.n : x < b.lo + 5 ? b.n * (b.lo + 5 - x) / 5 : 0), 0) / mt;
+    };
+    // 기말 r등 ↔ 점수 (invOf + dxq + perfect + 평균 보정까지 100% 통일)
+    const finScore = (rr, dx = calDxc(k0), k = k0) => {
+      if (fp > 0 && rr <= fp) return 100;
+      const baseQ = jf(Math.max(0, Math.min(1, 1 - (rr - 0.5) / N)));
+      const qAdj = fd && fd.dxq ? dxqAt(fd.dxq, Math.max(0, Math.min(1, rr / N))) - fd.dx : 0;
+      const y = Math.max(0, Math.min(100, mu + k * (baseQ - mu) + dx + qAdj));
+      return fp > 0 ? Math.min(99.5, y) : y;
+    };
+    const finRank = (x, dx = calDxc(k0), k = k0) => {
+      if (fp > 0 && x >= 99.95) return 1;
+      let a = fp > 0 ? fp + 1 : 1, b = N;
+      if (a > b) return N;
+      if (finScore(a, dx, k) <= x) return a;
+      if (finScore(b, dx, k) > x) return b;
+      while (a < b) { const c = (a + b) >> 1; if (finScore(c, dx, k) <= x) b = c; else a = c + 1; }
+      return a;
+    };
+    const scoreAtRank = rr => finScore(rr);
+    return semCache[key] = { key, sets, rhos, N, mu, above, finScore, finRank, scoreAtRank, calDxc, shifts, scales, k0, dxc: calDxc(k0), dxc0: s0, fd, R: [0.10, 0.34, 0.66, 0.90].map(q => Math.floor(q * N + 0.5)) };
   }
   function semP(set, s) {
     let a = 0, b = set.length;
@@ -1353,7 +1404,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       return Math.ceil(b);
     };
     const pick = fn => M.sets.filter(fn);
-    const rankAt = (x, k = M.scales[1]) => Math.max(1, Math.round(M.above(x, k)));
+    const rankAt = (x, k = M.k0) => M.finRank(x, M.calDxc(k), k);
     const nk = M.key + "|" + (m.n + adj);
     const need = needCache[nk] || (needCache[nk] = [0, 1, 2, 3].map(g => {
       const from = needOf(g, M.sets);
@@ -1362,14 +1413,14 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       // 등수: 난이도 차이 0인 경우에서, 관계(상관)·퍼짐마다 따로 구해 범위로 (등수는 난이도와 상관없음)
       const rk = [];
       for (const r of M.rhos) for (const k of M.scales) {
-        const v = needOf(g, pick(x => x.rho === r && x.dx === M.dxc && x.k === k)); rk.push(v === null ? 1 : rankAt(v, k));
+        const v = needOf(g, pick(x => x.rho === r && x.dx0 === M.dxc0 && x.k === k)); rk.push(v === null ? 1 : rankAt(v, k));
       }
-      const rank = (v => v === null ? 1 : rankAt(v))(needOf(g, pick(x => x.dx === M.dxc && x.k === M.scales[1])));
+      const rank = (v => v === null ? 1 : rankAt(v))(needOf(g, pick(x => x.dx0 === M.dxc0 && x.k === M.k0)));
       // 점수: 난이도·퍼짐 경우마다 구한 필요 점수의 최소~최대 (기말 데이터가 있으면 범위 없음)
       let sr = null;
       if (!fin) {
         const v = [];
-        for (const dx of M.shifts) for (const k of M.scales) v.push(needOf(g, pick(x => x.dx === dx && x.k === k)));
+        for (const dx of M.shifts) for (const k of M.scales) v.push(needOf(g, pick(x => x.dx0 === dx && x.k === k)));
         const ok = v.filter(x => x !== null);
         sr = [ok.length ? Math.min(...ok) : null, v.includes(null) ? null : Math.max(...ok)];
       }
@@ -1394,10 +1445,10 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   function semGpRank(mid, fin, rr, pstr) {
     const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
     if (!M || !m) return null;
-    const perf = p ? p.n : 50, adj = 4 * (perf - 50), q = M.scoreAtRank(rr);
+    const perf = p ? p.n : 50, adj = 4 * (perf - 50), q = M.finScore(rr);
     const gp = [0, 0, 0, 0, 0], fs = [], ps = [];
     for (const set of M.sets) {
-      const f = Math.max(0, Math.min(100, M.mu + set.k * (q - M.mu) + set.dx)); fs.push(f);
+      const f = M.finScore(rr, set.dx, set.k); fs.push(f);
       ps.push(semP(set.s, m.n + f + adj));
       semProbs(M, m.n + f + adj, [set]).forEach((v, g) => { gp[g] += v / M.sets.length; });
     }
