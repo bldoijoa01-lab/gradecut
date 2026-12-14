@@ -220,18 +220,22 @@
     const cache = opts.cache || null;
     const fd = !fin && mid.fdiff ? mid.fdiff : null;
     const fp = !fin && mid.fperfect ? mid.fperfect : 0;
-    const rhos = (fin && fin.rho) || (fd && fd.rho) || RHOS;
+    const finRho = fin && (fin.rho || (fin.diff && fin.diff.rho));
+    const rhos = finRho || (fd && fd.rho) || RHOS;
     const shifts = fin ? [0] : fd ? [fd.dx - fd.w, fd.dx, fd.dx + fd.w] : SHIFTS;
     const scales = fin ? [1] : fd ? [fd.k * 0.88, fd.k, fd.k * 1.12] : SCALES;
     const hasMidUnc = Array.isArray(mid.r05) && Array.isArray(mid.r95) && mid.rk_widths && mid.rk_widths[1] >= 0.03;
+    const hasFinUnc = !!(fin && Array.isArray(fin.r05) && Array.isArray(fin.r95) && fin.rk_widths && fin.rk_widths[1] >= 0.03);
     const mCols = hasMidUnc ? ["r05", "r50", "r95"] : ["r50"];
-    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fin && fin.rho ? ",fr" + fin.rho : "") +
+    const fCols = hasFinUnc ? ["r05", "r50", "r95"] : ["r50"];
+    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (finRho ? ",fr" + finRho : "") +
       (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") +
-      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");
+      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");
     if (cache && key in cache) return cache[key];
 
     const N = parseFloat(mid.n) || 0, im = invOf(mid, "r50", binsFn), jf = fin ? invOf(fin, "r50", binsFn) : im;
     if (!N || !im || !jf) return cache ? (cache[key] = null) : null;
+    const jfs = fin ? fCols.map(col => invOf(fin, col, binsFn)) : [im];
     const fb = binsFn(fin || mid), ft = fb.reduce((a, b) => a + b.n, 0);
     const mu = fb.reduce((a, b) => a + b.n * (b.lo + 2.5), 0) / ft;
 
@@ -294,7 +298,7 @@
     for (let ri = 0; ri < rhos.length; ri++) {
       const rho = rhos[ri], c = Math.sqrt(1 - rho * rho);
       const theta = Math.max(0.2, 2 * rho / Math.max(0.05, 1 - rho));
-      const Y = new Float64Array(DRAWS), PU = new Float64Array(DRAWS), Q = fd && fd.dxq ? new Float64Array(DRAWS) : null;
+      const PU = new Float64Array(DRAWS), Q = fd && fd.dxq ? new Float64Array(DRAWS) : null;
       for (let i = 0; i < DRAWS; i++) {
         let pu;
         const m = i & 3;
@@ -313,39 +317,44 @@
           pu = Phi(rho * Z1[i] + c * Z3[i]);
         }
         PU[i] = pu;
-        const yRaw = jf(pu);
-        Y[i] = achFin && fin ? snapScore(yRaw, achFin) : yRaw;
         if (Q) Q[i] = dxqAt(fd.dxq, 1 - pu) - fd.dx;
       }
-      for (let ki = 0; ki < scales.length; ki++) {
-        const k = scales[ki];
-        let calDelta = 0;
-        if (fd && fd.avg != null) {
-          let loD = -25, hiD = 25;
-          for (let it = 0; it < 16; it++) {
-            const midD = (loD + hiD) / 2;
-            if (evalY(Y, PU, Q, fd.dx + midD, k).mean < fd.avg) loD = midD; else hiD = midD;
-          }
-          calDelta = (loD + hiD) / 2;
+      for (let fi = 0; fi < fCols.length; fi++) {
+        const jfCur = jfs[fi], Y = new Float64Array(DRAWS);
+        for (let i = 0; i < DRAWS; i++) {
+          const yRaw = jfCur(PU[i]);
+          Y[i] = achFin && fin ? snapScore(yRaw, achFin) : yRaw;
         }
-        if (!(k in calByK)) calByK[k] = shifts[shifts.length >> 1] + calDelta;
-        for (let di = 0; di < shifts.length; di++) {
-          const dx0 = shifts[di], dx = dx0 + calDelta, yArr = evalY(Y, PU, Q, dx, k).out;
-          for (let xi = 0; xi < Xs.length; xi++) {
-            const X = Xs[xi], s = new Float64Array(DRAWS), strata = [];
-            const chunk = DRAWS / G;
-            for (let g = 0; g < G; g++) {
-              const st = new Float64Array(chunk), off = g * chunk;
-              for (let j = 0; j < chunk; j++) {
-                const idx = off + j, val = X[idx] + yArr[idx] - (penFlag[idx] ? sh : 0);
-                s[idx] = val; st[j] = val;
-              }
-              strata.push(st.sort());
+        for (let ki = 0; ki < scales.length; ki++) {
+          const k = scales[ki];
+          let calDelta = 0;
+          if (fd && fd.avg != null) {
+            let loD = -25, hiD = 25;
+            for (let it = 0; it < 16; it++) {
+              const midD = (loD + hiD) / 2;
+              if (evalY(Y, PU, Q, fd.dx + midD, k).mean < fd.avg) loD = midD; else hiD = midD;
             }
-            sets.push({
-              s: s.sort(), strata, rho, dx, dx0, k, mCol: mCols[xi],
-              w: wAt(rhos.length, ri) * wAt(scales.length, ki) * wAt(shifts.length, di) * wAt(Xs.length, xi)
-            });
+            calDelta = (loD + hiD) / 2;
+          }
+          if (!(k in calByK)) calByK[k] = shifts[shifts.length >> 1] + calDelta;
+          for (let di = 0; di < shifts.length; di++) {
+            const dx0 = shifts[di], dx = dx0 + calDelta, yArr = evalY(Y, PU, Q, dx, k).out;
+            for (let xi = 0; xi < Xs.length; xi++) {
+              const X = Xs[xi], s = new Float64Array(DRAWS), strata = [];
+              const chunk = DRAWS / G;
+              for (let g = 0; g < G; g++) {
+                const st = new Float64Array(chunk), off = g * chunk;
+                for (let j = 0; j < chunk; j++) {
+                  const idx = off + j, val = X[idx] + yArr[idx] - (penFlag[idx] ? sh : 0);
+                  s[idx] = val; st[j] = val;
+                }
+                strata.push(st.sort());
+              }
+              sets.push({
+                s: s.sort(), strata, rho, dx, dx0, k, mCol: mCols[xi], fCol: fCols[fi],
+                w: wAt(rhos.length, ri) * wAt(fCols.length, fi) * wAt(scales.length, ki) * wAt(shifts.length, di) * wAt(Xs.length, xi)
+              });
+            }
           }
         }
       }
@@ -451,7 +460,7 @@
       for (const k of keys) { const m = grp[k][0] / grp[k][1]; v += grp[k][1] * (m - mu) * (m - mu); }
       return v;
     };
-    const vDiff = varBy(s => `${s.dx0}|${s.k}`);
+    const vDiff = varBy(s => `${s.dx0}|${s.k}|${s.fCol || "r50"}`);
     const vRho = varBy(s => String(s.rho));
     const vMid = varBy(s => String(s.mCol || "r50"));
     const tot = vDiff + vRho + vMid;
