@@ -1235,7 +1235,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const fd = !fin && mid.fdiff ? mid.fdiff : null;   // 시험지 비교로 정한 기말 난이도(없으면 -8·0·+8점과 0.75·1·1.25배를 똑같이 섞음)
     const rhos = fd && fd.rho ? fd.rho : RHOS;   // 중간 1등급이던 사람이 기말에도 1등급으로 남는 비율 같은 실제 정보가 있으면 상관을 직접 지정
     const shifts = fin ? [0] : fd ? [fd.dx - fd.w, fd.dx, fd.dx + fd.w] : SHIFTS, scales = fin ? [1] : fd ? [fd.k * 0.88, fd.k, fd.k * 1.12] : SCALES;
-    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.rho ? ",r" + fd.rho : ""}` : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
+    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
     if (key in semCache) return semCache[key];
     const N = parseFloat(mid.n) || 0, im = invOf(mid), jf = fin ? invOf(fin) : im;
     if (!N || !im || !jf) return semCache[key] = null;
@@ -1250,11 +1250,16 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const kpen = pen && pen.on ? Math.round(pen.n / N * DRAWS) : 0, sh = pen && pen.on ? 4 * pen.d : 0;   // 뽑힌 학생들은 서로 같은 조건이라 앞쪽 kpen명이 감점된 학생
     const sets = [];
     for (const rho of rhos) {
-      const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS);
-      for (let i = 0; i < DRAWS; i++) Y[i] = jf(Phi(rho * Z1[i] + c * Z3[i]));
+      const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS), Q = fd && fd.dxq ? new Float64Array(DRAWS) : null;
+      for (let i = 0; i < DRAWS; i++) {
+        const pu = Phi(rho * Z1[i] + c * Z3[i]);   // 기말에서의 위치(0=꼴찌, 1=1등)
+        Y[i] = jf(pu);
+        // 점수대별 난이도: dxq=[상위, 중위, 하위]에서의 난이도 차이를 기말 위치에 따라 이어서 씀 (dx와의 차이만 더함)
+        if (Q) { const u = 1 - pu, t = u < 0.5 ? u * 2 : (u - 0.5) * 2, a = fd.dxq; Q[i] = (u < 0.5 ? a[0] + (a[1] - a[0]) * t : a[1] + (a[2] - a[1]) * t) - fd.dx; }
+      }
       for (const dx of shifts) for (const k of scales) {
         const s = new Float64Array(DRAWS);
-        for (let i = 0; i < DRAWS; i++) s[i] = X[i] + Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx)) - (i < kpen ? sh : 0);
+        for (let i = 0; i < DRAWS; i++) s[i] = X[i] + Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0))) - (i < kpen ? sh : 0);
         sets.push({ s: s.sort(), rho, dx, k });
       }
     }
