@@ -1,0 +1,39 @@
+name: Gradecut CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python deps
+        run: pip install numpy scipy
+      - name: Install Playwright Chromium
+        run: npm install --no-save playwright && npx playwright install chromium
+      - name: Verify sem_core.js and index.html syntax
+        run: |
+          node -e "
+          const fs = require('fs');
+          const SemCore = require('./sem_core.js');
+          const html = fs.readFileSync('index.html', 'utf8');
+          [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m => new Function(m[1]));
+          if (typeof SemCore.semModel !== 'function') throw new Error('semModel missing');
+          "
+      - name: Run Playwright smoke tests
+        run: bash tools/tests/run.sh
+      - name: Verify board.json generation
+        run: node tools/make_board.js
+      - name: Run backtest demo & Python syntax checks
+        run: |
+          python -m py_compile tools/estimate.py tools/backtest.py tools/fit_rho.py
+          python tools/backtest.py --demo

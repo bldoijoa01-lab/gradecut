@@ -360,6 +360,13 @@ def logprior(fam, th):
     return 0.0
 
 
+def logprior_eb(spec, m):
+    """학교·학년 전체 경험적 베이즈 사전분포: 정보가 희소한 과목(컷/석차 <= 1)에 전형적 표준편차(21±6점) 수축."""
+    if len(spec.get("cuts", [])) <= 1 and len(spec.get("ranks", [])) <= 1:
+        return -0.5 * ((m.sd - 21.0) / 6.0) ** 2
+    return 0.0
+
+
 def loglik(spec, fam, th, N, anchors, pieces, groups):
     lo, hi = FAMILIES[fam]["lo"], FAMILIES[fam]["hi"]
     if any(t < a or t > b for t, a, b in zip(th, lo, hi)):
@@ -399,7 +406,7 @@ def loglik(spec, fam, th, N, anchors, pieces, groups):
         L += math.log(max(_binom_cdf(k, n_seg, p_in), 1e-300))
     for alo, ahi, blo, bhi in spec.get("cond_cmp", []):   # 예: 90점대 인원 > 80점대 인원
         L += math.log(max(_cmp_prob(m, alo, ahi, blo, bhi, pieces, groups), 1e-300))
-    return L + logprior(fam, th)
+    return L + logprior(fam, th) + logprior_eb(spec, m)
 
 
 def c_lo(spec, a):
@@ -470,6 +477,44 @@ def _cmp_prob(m, alo, ahi, blo, bhi, pieces, groups):
 
 
 # ------------------------------------------------------------ MCMC
+def gelman_rubin(chains_arr):
+    """다중 체인 수렴 진단 R-hat (최대값). 1.05 이하이면 잘 수렴."""
+    m, n, _ = chains_arr.shape
+    if m < 2 or n < 4:
+        return 1.0
+    means = chains_arr.mean(axis=1)
+    W = chains_arr.var(axis=1, ddof=1).mean(axis=0)
+    B = n * means.var(axis=0, ddof=1)
+    var_hat = ((n - 1) / n) * W + (1 / n) * B
+    rhat = np.sqrt(np.where(W > 1e-12, var_hat / W, 1.0))
+    return float(np.max(rhat))
+
+
+def eff_sample_size(chains_arr):
+    """체인별 자기상관 기반 유효 표본 크기(ESS) 최소값."""
+    m, n, d = chains_arr.shape
+    if m < 1 or n < 10:
+        return float(m * n)
+    ess_min = float(m * n)
+    for j in range(d):
+        s_list = []
+        for c in range(m):
+            x = chains_arr[c, :, j] - chains_arr[c, :, j].mean()
+            v = float(np.dot(x, x))
+            if v < 1e-12:
+                continue
+            ac = np.correlate(x, x, mode="full")[n - 1:] / v
+            tau = 1.0
+            for k in range(1, min(len(ac), n // 2)):
+                if ac[k] <= 0:
+                    break
+                tau += 2.0 * float(ac[k])
+            s_list.append(n / max(tau, 1.0))
+        if s_list:
+            ess_min = min(ess_min, sum(s_list))
+    return ess_min
+
+
 def run_family(spec, fam, n_keep=300, iters=6000, chains=6, quiet=False):
     N, anchors = realize_spec(spec, RNG, fixed=True)
     pieces, groups = build_pieces(spec, N, anchors)
@@ -513,8 +558,8 @@ def run_family(spec, fam, n_keep=300, iters=6000, chains=6, quiet=False):
         return None
     opts.sort(key=lambda t: -t[0])
     best = opts[0][0]
-    samples, lls = [], []
     d = len(lo)
+    fcs, ths, curs, covs, hists = [], [], [], [], []
     for c in range(chains):
         if c == 0:
             fc = f
@@ -522,31 +567,47 @@ def run_family(spec, fam, n_keep=300, iters=6000, chains=6, quiet=False):
             Nc, anc_c = realize_spec(spec, RNG, fixed=False)
             pc_c, gr_c = build_pieces(spec, Nc, anc_c)
             fc = lambda th, Nc=Nc, anc_c=anc_c, pc_c=pc_c, gr_c=gr_c: loglik(spec, fam, th, Nc, anc_c, pc_c, gr_c)
-        th = opts[c % len(opts)][1].copy()
-        cur = fc(th)
-        if not np.isfinite(cur):
-            cur = f(th)
+        th0 = opts[c % len(opts)][1].copy()
+        cur0 = fc(th0)
+        if not np.isfinite(cur0):
+            cur0 = f(th0)
             fc = f
-        cov = np.diag(((hi - lo) * 0.01) ** 2)
-        hist = []
-        acc = 0
-        for it in range(iters):
-            if it >= 300 and it % 200 == 0 and it <= iters // 2:
-                H = np.array(hist[-1500:])
-                cov = (2.38 ** 2 / d) * np.cov(H.T) + np.diag(((hi - lo) * 1e-4) ** 2)
-            prop = RNG.multivariate_normal(th, cov)
-            v = fc(prop)
-            if np.isfinite(v) and math.log(RNG.random()) < v - cur:
-                th, cur = prop, v
+        fcs.append(fc); ths.append(th0); curs.append(cur0)
+        covs.append(np.diag(((hi - lo) * 0.01) ** 2))
+        hists.append([])
+    chain_samples = [[] for _ in range(chains)]
+    lls = []
+    acc = 0
+    gamma_de = 2.38 / math.sqrt(2 * d)
+    for it in range(iters):
+        if it >= 300 and it % 200 == 0 and it <= iters // 2:
+            for c in range(chains):
+                H = np.array(hists[c][-1500:])
+                covs[c] = (2.38 ** 2 / d) * np.cov(H.T) + np.diag(((hi - lo) * 1e-4) ** 2)
+        for c in range(chains):
+            if chains >= 3 and it >= 100 and RNG.random() < 0.35:
+                others = [j for j in range(chains) if j != c]
+                r1, r2 = RNG.choice(others, size=2, replace=False)
+                g = 1.0 if (it % 10 == 0) else gamma_de
+                prop = ths[c] + g * (ths[r1] - ths[r2]) + RNG.normal(0.0, (hi - lo) * 1e-4)
+            else:
+                prop = RNG.multivariate_normal(ths[c], covs[c])
+            v = fcs[c](prop)
+            if np.isfinite(v) and math.log(RNG.random()) < v - curs[c]:
+                ths[c], curs[c] = prop, v
                 acc += 1
-            hist.append(th.copy())
+            hists[c].append(ths[c].copy())
             if it >= iters // 2 and (it - iters // 2) % 20 == 0:
-                samples.append(th.copy()); lls.append(cur)
-        best = max(best, max(lls) if lls else best)
-    samples = np.array(samples); lls = np.array(lls)
+                chain_samples[c].append(ths[c].copy()); lls.append(curs[c])
+                best = max(best, curs[c])
+    ch_arr = np.array(chain_samples)
+    rhat = gelman_rubin(ch_arr)
+    ess = eff_sample_size(ch_arr)
+    samples = ch_arr.reshape(-1, d)
+    lls = np.array(lls)
     if not quiet:
-        print(f"    {fam:9s} maxLL={best:9.2f}  accept~{acc/iters:.2f}  pool={len(samples)}")
-    return dict(fam=fam, best=best, th=samples, ll=lls)
+        print(f"    {fam:9s} maxLL={best:9.2f}  accept~{acc/(iters*chains):.2f}  Rhat={rhat:.2f}  ESS={ess:.0f}  pool={len(samples)}")
+    return dict(fam=fam, best=best, th=samples, ll=lls, rhat=rhat, ess=ess)
 
 
 def _set_ctx(spec):
@@ -833,6 +894,18 @@ def simulate(spec, members, D=40, want_cuts=(), seed=7):
 
 # ------------------------------------------------------------ 과목별 사실
 SPECS = {
+    "2026-2fin-bio": dict(
+        N=96, mean=60.0, counts=[(99.5, 2)],
+        why="기말 평균 60.0점 확정 + 100점 2명 반영 (베이즈 추정)",
+        est=[0, 1, 2, 3]),
+    "2026-2fin-hwaeon": dict(
+        N=227, counts=[(99.5, 9)], soft=[(.10, 90, 6)],
+        why="기말 100점 9명 반영 + 쉬움 난이도(1컷 90점대 약하게 반영)",
+        est=[0, 1, 2, 3]),
+    "2026-2fin-physics": dict(
+        N=110, counts=[(99.5, [11, 16])], soft=[(.34, 74, 8)],
+        why="기말 100점 10명 초과(11~16명) 반영 + 난이도 상승분 약하게 반영",
+        est=[0, 1, 2, 3]),
     "2026-2fin-english": dict(
         N=227,
         cuts=[(86.8, .10), (69.1, .34), (44.8, .66), (26, .90)],   # 기말 성적 컷 표(실제): 석차 23·77·150·204
