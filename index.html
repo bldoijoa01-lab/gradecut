@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="오송고 등급컷 아카이브">
 <meta property="og:title" content="오송고 2학년 등급컷 아카이브">
-<meta property="og:description" content="과목별 등급컷, 내 예상 등급과 확률, 기말 목표 계산기 · 오송고 2학년 시험 기준">
+<meta property="og:description" content="과목별 등급컷, 내 예상 등급과 확률 · 오송고 2학년 시험 기준">
 <meta property="og:url" content="https://bldoijoa01-lab.github.io/gradecut/">
 <meta property="og:image" content="https://bldoijoa01-lab.github.io/gradecut/og.png">
 <meta property="og:image:width" content="1200">
@@ -583,9 +583,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   <header>
     <p class="school">오송고 2학년을 위한</p>
     <div class="toprow"><h1>등급컷 <span>아카이브</span></h1><div class="themes" id="theme" role="group" aria-label="화면 테마"><span class="thumb" aria-hidden="true"></span><button type="button" data-theme-set="auto" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>자동</button><button type="button" data-theme-set="light" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>라이트</button><button type="button" data-theme-set="dark" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="currentColor"/></svg>다크</button></div></div>
-  <section class="promo" id="promo" aria-label="기말 목표 계산기" hidden>
-      <div class="promo-t"><span class="promo-tag">NEW</span><b id="promoTitle">기말 목표 계산기 오픈!</b><p id="promoText">중간 점수만 넣으면, 학기말 1등급 받으려면 기말에서 몇 등 안에 들어야 하는지 알려드려요.</p></div>
-      <div class="promo-b"><button class="btn" type="button" data-goexam="soon" id="promoGo">계산해 보기 →</button><button class="icon" type="button" id="promoClose" aria-label="배너 닫기">닫기</button></div>
+  <section class="promo" id="promo" aria-label="기말고사 오픈" hidden>
+      <div class="promo-t"><span class="promo-tag">OPEN</span><b id="promoTitle">기말고사 오픈!</b><p id="promoText">기말 점수를 넣으면 이번 기말 등수와 학기말 1등급 확률을 바로 알려드려요. 컷이 올라오면 실제 값으로 바뀌어요.</p></div>
+      <div class="promo-b"><button class="btn" type="button" data-goexam="open" id="promoGo">기말 보러 가기 →</button><button class="icon" type="button" id="promoClose" aria-label="배너 닫기">닫기</button></div>
     </section>
     <p class="sub">오송고 2학년 시험 기준 · 학생들이 모은 정보예요 (학교 공식 자료 아님)</p>
     <div class="metaline"><p class="asof" id="asof">등급컷 불러오는 중</p>
@@ -616,7 +616,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       <button class="tbtn danger" type="button" id="clear"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>모두 지우기</button>
     </div>
     <div class="move" id="move" hidden><p>이 링크를 다른 기기에서 열면 내 점수와 선택과목이 그대로 옮겨져요. <b>링크를 받은 사람도 내 점수를 볼 수 있으니</b> 나만 쓰세요.</p><div class="move-r"><input id="moveLink" readonly aria-label="옮기기 링크"><button class="btn" type="button" id="moveCopy">복사</button></div></div>
-    <div class="clearask" id="clearAsk" hidden><p>넣은 점수, 기말 목표, 수행 점수를 모두 지울까요? 되돌릴 수 없어요.</p><div class="move-r"><button class="btn danger" type="button" id="clearYes">모두 지우기</button><button class="btn ghost" type="button" id="clearNo">취소</button></div></div>
+    <div class="clearask" id="clearAsk" hidden><p>넣은 점수, 수행 점수를 모두 지울까요? 되돌릴 수 없어요.</p><div class="move-r"><button class="btn danger" type="button" id="clearYes">모두 지우기</button><button class="btn ghost" type="button" id="clearNo">취소</button></div></div>
   </section>
 
   <section class="sheet" aria-live="polite">
@@ -640,7 +640,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   document.body.classList.add("intro");
   setTimeout(() => document.body.classList.remove("intro"), 2800);
   const LKEY = "gradecut-my-scores";
-  let docs = [], current = null, scores = {}, renderWaiting = false, sel = null, picking = false, reportUrl = "", lastSum = null, lastSemRows = null;
+  let docs = [], current = null, scores = {}, renderWaiting = false, sel = null, picking = false, reportUrl = "", lastSum = null;
   // 과목별 NEW: 지난 방문 시각보다 나중에 컷이 바뀐 과목 (처음 방문이면 표시 안 함)
   const VKEY = "gradecut-last-visit";
   let prevVisit = null; try { prevVisit = localStorage.getItem(VKEY); } catch {}
@@ -673,7 +673,6 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   }, true);
   // 정보가 적은 과목(weak)은 추정 컷·석차·분포를 기본으로 숨기고, '추정 컷 보기'를 누른 과목만 보여줌
   const EKEY = "gradecut-show-est";
-  let semMode = (() => { try { return localStorage.getItem("gradecut-sem-mode") === "score" ? "score" : "rank"; } catch { return "rank"; } })();
   let showEst = (() => { try { const v = JSON.parse(localStorage.getItem(EKEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } })();
   const saveEst = () => { try { localStorage.setItem(EKEY, JSON.stringify(showEst)); } catch {} };
   function viewOf(d) {
@@ -957,8 +956,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       : `<small>내 평균 등급 · 단순 평균</small><b><i class="cnt"${avg === "—" ? "" : ` data-count="${avg}" data-dec="2" data-key="avg-${esc(current)}"`}>${avg}</i><span>${graded.length}과목</span></b>`}</div><div class="sum-count">${chips}</div></div>
       ${arTxt ? `<p class="sum-rng">확률까지 반영하면 평균 등급은 <b>${arTxt}</b> 사이일 확률이 90%예요 <small>(위 숫자는 과목마다 가장 유력한 등급으로 낸 평균)</small></p>` : ""}
       ${nearCalls(items)}
-      <div class="sum-grid">${tiles}</div>
-      ${PAIR[UPCOMING[0]] === current && !exams().includes(UPCOMING[0]) ? `<button class="sum-go" type="button" data-goexam="soon">🎯 이 점수로 학기말 등급 예상해 보기 →</button>` : ""}`;
+      <div class="sum-grid">${tiles}</div>`;
   }
 
   function badge(d) {
@@ -1240,7 +1238,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     return u => { let t = u * tot; for (const b of bins) { if (t <= b.n && b.n) return b.lo + t / b.n * 5; t -= b.n; } return 100; };
   }
   const dxqAt = (a, u) => { const t = u < 0.5 ? u * 2 : (u - 0.5) * 2; return u < 0.5 ? a[0] + (a[1] - a[0]) * t : a[1] + (a[2] - a[1]) * t; };
-  const semCache = {}, needCache = {};
+  const semCache = {};
   // 수행평가에서 다른 학생 일부가 감점된 과목(d.perf_pen = {n: 기본 인원, why}): 감점 점수·인원은 사용자가 넣음 (비우면 감점 없음)
   // 수행 1점 = 중간+기말 합계 4점이라, 그 학생들의 합계를 4×감점만큼 낮춰서 계산
   function penOf(d) {
@@ -1387,72 +1385,14 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     return out;
   }
   const topGrade = gp => gp.reduce((bi, p, k) => (p > gp[bi] ? k : bi), 0);
-  // 내 수행 점수(50점 만점). 다른 학생들은 만점으로 보므로, 수행 1점 감점 = 중간+기말 합계 4점 감점
-  function semInfo(mid, fin, fstr, pstr) {
-    const M = semModel(mid, fin), m = parse(mid.my), f = parse(fstr);
-    const pBad = badNum(pstr, 0, 50), p = pBad ? null : parse(pstr);
-    if (!M || !m) return { M, m };
-    const perf = p ? p.n : 50, adj = 4 * (perf - 50);
-    const at = (x, sets) => semProbs(M, m.n + x + adj, sets);
-    const upTo = (x, g, sets) => at(x, sets).slice(0, g + 1).reduce((a, p) => a + p, 0);
-    // g등급 이내일 확률이 50%를 넘는 가장 낮은 기말 점수 (0점도 되면 0, 100점도 안 되면 null)
-    const needOf = (g, sets) => {
-      if (upTo(0, g, sets) >= 0.5) return 0;
-      if (upTo(100, g, sets) < 0.5) return null;
-      let a = 0, b = 100;
-      while (b - a > 0.5) { const c = (a + b) / 2; if (upTo(c, g, sets) >= 0.5) b = c; else a = c; }
-      return Math.ceil(b);
-    };
-    const pick = fn => M.sets.filter(fn);
-    const rankAt = (x, k = M.k0) => M.finRank(x, M.calDxc(k), k);
-    const nk = M.key + "|" + (m.n + adj);
-    const need = needCache[nk] || (needCache[nk] = [0, 1, 2, 3].map(g => {
-      const from = needOf(g, M.sets);
-      if (from === null) return { g, from, best: Math.round(upTo(100, g, M.sets) * 100) };
-      if (from === 0) return { g, from };
-      // 등수: 난이도 차이 0인 경우에서, 관계(상관)·퍼짐마다 따로 구해 범위로 (등수는 난이도와 상관없음)
-      const rk = [];
-      for (const r of M.rhos) for (const k of M.scales) {
-        const v = needOf(g, pick(x => x.rho === r && x.dx0 === M.dxc0 && x.k === k)); rk.push(v === null ? 1 : rankAt(v, k));
-      }
-      const rank = (v => v === null ? 1 : rankAt(v))(needOf(g, pick(x => x.dx0 === M.dxc0 && x.k === M.k0)));
-      // 점수: 난이도·퍼짐 경우마다 구한 필요 점수의 최소~최대 (기말 데이터가 있으면 범위 없음)
-      let sr = null;
-      if (!fin) {
-        const v = [];
-        for (const dx of M.shifts) for (const k of M.scales) v.push(needOf(g, pick(x => x.dx0 === dx && x.k === k)));
-        const ok = v.filter(x => x !== null);
-        sr = [ok.length ? Math.min(...ok) : null, v.includes(null) ? null : Math.max(...ok)];
-      }
-      return { g, from, rank, rlo: Math.min(...rk), rhi: Math.max(...rk), sr };
-    }));
-    const gp = f ? at(f.n) : null;
-    // 내 학기말 원점수 = 중간×25% + 기말×25% + 수행(50점 만점) — 계산만, 원점수 컷은 예측 안 함
-    const myRaw = f ? perf + (m.n + f.n) / 4 : null;
-    return { M, m, f, p, pBad, gp, need, perf, myRaw };
-  }
   const semNote = (fin, mid) => { const pn = penOf(mid); return `${mid && mid.hideNeeds ? "" : "'기말 몇 등 안'은 학기말에 그 등급 이상일 확률이 50%를 넘는 기말 등수예요. 괄호 속 범위는 중간을 잘 본 사람이 기말도 잘 보는 정도(알 수 없어서 여러 경우를 섞음)에 따른 차이예요. "}${fin ? "" : mid && mid.fdiff ? `기말 분포는 아직 몰라서 중간과 비슷한 모양에서 출발하되, 시험지를 비교해(${mid.fdiff.why}) 기말이 중간보다 약 ${mid.fdiff.dx}점 ${mid.fdiff.dx >= 0 ? "쉽고" : "어렵고"} 점수가 ${mid.fdiff.k < 1 ? "더 모인다" : mid.fdiff.k > 1 ? "더 퍼진다" : "비슷하게 퍼진다"}고 보았어요(난이도 불확실성 ±${mid.fdiff.w}점은 섞어 둠). ` : "기말 분포는 아직 몰라서 중간과 비슷한 모양이라고 보고, 점수 범위에는 기말이 중간보다 8점까지 쉽거나 어렵고, 점수가 25%까지 더 모이거나 퍼지는 경우를 넣었어요. "}${pn && pn.on ? `수행평가는 ${pn.n}명은 ${pn.d}점 깎였고 나머지는 모두 만점(50점)이라고 보고` : "수행평가는 다른 학생들은 모두 만점(50점)이라고 보고"}, 내 수행 점수만 넣어 계산해요(비워 두면 만점). 수행 1점은 중간+기말 합계 4점과 같아요.`; };
-  // 확률 블록: 기말 x점일 때 학기말 등급 확률 (슬라이더를 움직이면 이 블록만 다시 그림)
+  // 기말 x점일 때 학기말 등급 확률 (내 수행 점수 50점 만점, 감점 1점 = 합계 4점 감점)
   function semGp(mid, fin, fx, pstr) {
     const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
     if (!M || !m) return null;
     const perf = p ? p.n : 50, tot = m.n + fx + 4 * (perf - 50);
     const rk = semRank(M.N, M.sets.map(x => semP(x.s, tot)));
     return { gp: semProbs(M, tot), raw: perf + (m.n + fx) / 4, perf, m, rk, N: M.N };
-  }
-  // 목표 등수 기준: 경우(난이도 dx, 퍼짐 k)마다 기말 r등이 몇 점인지 바꿔서 그 경우의 확률을 구해 평균.
-  // 등수로 정하면 난이도가 달라도 같은 자리라서 난이도 불확실성이 빠짐
-  function semGpRank(mid, fin, rr, pstr) {
-    const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
-    if (!M || !m) return null;
-    const perf = p ? p.n : 50, adj = 4 * (perf - 50), q = M.finScore(rr);
-    const gp = [0, 0, 0, 0, 0], fs = [], ps = [];
-    for (const set of M.sets) {
-      const f = M.finScore(rr, set.dx, set.k); fs.push(f);
-      ps.push(semP(set.s, m.n + f + adj));
-      semProbs(M, m.n + f + adj, [set]).forEach((v, g) => { gp[g] += v / M.sets.length; });
-    }
-    return { gp, q, lo: Math.min(...fs), hi: Math.max(...fs), N: M.N, rk: semRank(M.N, ps) };
   }
   // 과목마다 한마디: 목표를 바꿔도 안 바뀌게, 기말도 중간 등수 그대로라고 본 확률로 정함 (기말 점수가 있으면 그 점수로)
   function semComment(gp, over = false, done = false) {
@@ -1483,163 +1423,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       <div class="sp-bar" aria-hidden="true">${gp.map((p, k) => `<i class="g${k + 1}" data-mv="semb-${esc(key || "")}-${k}" style="width:${p >= 0.005 ? p * 100 : 0}%"></i>`).join("")}</div>
       <p class="sp-leg">${gp.map((p, k) => p >= 0.005 ? `<span class="g${k + 1}">${k + 1}등급 ${pctTxt(p)}</span>` : "").join("")}</p>`;
   };
-  // ------------------------------------------------ 작전표: 목표 평균 등급을 맞추려면 어느 과목 기말을 얼마나 올릴까
-  // 과목마다 '기말 등수 → 학기말 기대 등급' 곡선(반 인원의 5%씩 앞당긴 지점들)을 구하고, 같은 노력(반 인원의 5%)당
-  // 학점 가중 평균 등급이 가장 많이 좋아지는 과목부터 올려서, 목표 이하가 될 확률이 PLAN_P 이상이 되는 가장 적은 노력의 조합을 찾음
-  const PLAN_P = 0.7, planCache = {};
-  let planRes = null;
-  function planCurve(d) {
-    const ps = rawOf(perfKey(d)), s0 = semInfo(d, null, "", ps);
-    if (!s0.M || !s0.m) return null;
-    const M = s0.M, N = M.N, step = Math.max(1, Math.round(N * 0.05)), r0 = Math.max(1, Math.min(N, Math.round(M.above(s0.m.n))));
-    const key = M.key + "|" + s0.m.n + "|" + ps + "|" + r0;
-    if (planCache[key]) return planCache[key];
-    const ranks = []; for (let r = r0; r > 1; r -= step) ranks.push(r); ranks.push(1);
-    const pts = ranks.map(r => { const g = semGpRank(d, null, r, ps); return { r, q: g.q, gp: g.gp, e: g.gp.reduce((a, p, k) => a + p * (k + 1), 0) }; });
-    return planCache[key] = { id: d.id, name: d.alias || d.subject, N, step, r0, w: parseFloat(d.cr) || 1, mid: s0.m.raw, pts };
-  }
-  // want[i] = 과목 i의 목표 학기말 등급(1~4, 0이면 정하지 않음). 정한 과목은 '그 등급 이내' 확률이 PLAN_P 이상이 되는 가장 느슨한 기말 등수로 두고,
-  // target(목표 평균 등급, 없으면 null)이 있으면 나머지 과목(과 필요하면 정한 과목도 더)을 효율 순서로 올려 평균 목표를 맞춤
-  function planMake(curves, target, want) {
-    const W = curves.reduce((a, c) => a + c.w, 0), K = 2000, r = rng(4242);
-    const U = curves.map(() => Float64Array.from({ length: K }, r));        // 공통 난수 (조합끼리 비교할 때 잡음이 안 끼게)
-    const probLE = idx => { let ok = 0;
-      for (let k = 0; k < K; k++) { let sum = 0;
-        curves.forEach((c, i) => { const gp = c.pts[idx[i]].gp; let u = U[i][k], g = 0; while (g < 4 && u > gp[g]) { u -= gp[g]; g++; } sum += (g + 1) * c.w; });
-        if (sum / W <= target + 1e-9) ok++; }
-      return ok / K; };
-    const avgE = idx => curves.reduce((a, c, i) => a + c.pts[idx[i]].e * c.w, 0) / W;
-    const cumTo = (pt, g) => pt.gp.slice(0, g).reduce((a, b) => a + b, 0);
-    const need = curves.map((c, i) => { const g = want[i]; if (!g) return { idx: 0, ok: true };
-      const k = c.pts.findIndex(pt => cumTo(pt, g) >= PLAN_P); return k >= 0 ? { idx: k, ok: true } : { idx: c.pts.length - 1, ok: false }; });
-    const minIdx = need.map(n => n.idx), idx = minIdx.slice(), zero = curves.map(() => 0);
-    const base = { p: target ? probLE(zero) : null, e: avgE(zero) };
-    const first = curves.map(c => { let g = 0; for (let l = 1; l <= 6 && l < c.pts.length; l++) g = Math.max(g, (c.pts[0].e - c.pts[l].e) * c.w / W / l); return g; });
-    let p = target ? probLE(idx) : null;
-    if (target) {
-      for (let it = 0; it < 300 && p < PLAN_P; it++) {
-        let best = null;
-        curves.forEach((c, i) => { for (let l = 1; l <= 6 && idx[i] + l < c.pts.length; l++) {      // 몇 칸 앞까지 보고 평균 기울기가 가장 큰 쪽 (평평한 구간에서 멈추지 않게)
-          const gain = (c.pts[idx[i]].e - c.pts[idx[i] + l].e) * c.w / W / l; if (!best || gain > best.gain) best = { i, l, gain }; } });
-        if (!best || best.gain <= 1e-9) break;
-        idx[best.i] += best.l; p = probLE(idx);
-      }
-      if (p >= PLAN_P) for (let i = 0; i < curves.length; i++) while (idx[i] > minIdx[i]) { idx[i]--; const q = probLE(idx); if (q >= PLAN_P) p = q; else { idx[i]++; break; } }   // 필요 없이 올린 칸은 되돌림
-    }
-    return { target, base, idx, p, e: avgE(idx), reached: target ? p >= PLAN_P : true, first, curves, want, need };
-  }
-  const planKey = rows => rows.map(d => [d.id, rawOf(d.id), rawOf(perfKey(d)), rawOf("pen-" + d.id), rawOf("penn-" + d.id), rawOf("plang-" + d.id)].join(":")).join("|") + "|" + rawOf("plan-t");
-  const wantOf = d => { const g = parseInt(rawOf("plang-" + d.id)); return g >= 1 && g <= 4 ? g : 0; };
-  function runPlan() {
-    const tgt = parseFloat(okVal(rawOf("plan-t"), 1, 5)) || null;
-    const rows0 = (lastSemRows || []).filter(d => parse(d.my));
-    if (!tgt && !rows0.some(wantOf)) { $("status").textContent = "목표 평균 등급이나 과목별 목표 등급을 하나 이상 정해 주세요."; return; }
-    $("status").textContent = "작전표를 계산하는 중이에요…";
-    setTimeout(() => {
-      const rows = rows0.filter(d => planCurve(d));
-      if (rows.length < 2) { $("status").textContent = "중간 점수를 2과목 이상 넣어 주세요."; return; }
-      planRes = { ...planMake(rows.map(planCurve), tgt, rows.map(wantOf)), key: planKey(lastSemRows || []) };
-      render(); $("status").textContent = "작전표를 만들었어요.";
-      document.querySelector(".plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 40);
-  }
-  function planHtml(rows) {
-    const pct = x => Math.round(x * 100) + "%", res = planRes && planRes.key === planKey(rows) ? planRes : null;
-    const mine = rows.filter(d => parse(d.my));
-    let out = `<div class="plan"><h3>🧭 작전표 <small>목표 평균 등급이나 과목별 목표 등급을 정하면, 기말에서 어느 과목을 얼마나 올려야 하는지 짜 줘요</small></h3>
-      <div class="plan-in"><label>목표 평균 등급 (예: 2.0)${numIn(`data-score="plan-t" inputmode="decimal" placeholder="2.0"`, rawOf("plan-t"), 1, 5, "")}</label><button class="btn" type="button" id="planGo">작전표 짜기</button></div>
-      ${mine.length ? `<div class="plan-pg"><p>과목별 목표 학기말 등급 <small>(정한 과목은 그 등급 이내가 될 확률이 ${Math.round(PLAN_P * 100)}%를 넘게, 안 정하면 자동)</small></p>${mine.map(d => { const w = wantOf(d);
-        return `<div class="pgr"><span>${esc(d.alias || d.subject)}</span><div role="group" aria-label="${esc(d.subject)} 목표 학기말 등급">${[1, 2, 3, 4].map(g => `<button type="button" class="pgb" data-pg="${esc(d.id)}" data-g="${g}" aria-pressed="${w === g}">${g}등급</button>`).join("")}</div></div>`; }).join("")}</div>` : ""}`;
-    if (!res) return out + (planRes ? `<p class="plan-f">점수나 목표가 바뀌었어요. 다시 짜 주세요.</p>` : `<p class="plan-f">중간 점수를 넣은 과목들로 짜요(2과목 이상). 학점이 큰 과목일수록 평균에 영향이 커요.</p>`) + `</div>`;
-    const { curves, idx, base, want, need } = res, order = curves.map((c, i) => i).sort((a, b) => (want[b] ? 1 : 0) - (want[a] ? 1 : 0) || idx[b] - idx[a]);
-    out += res.target ? `<p class="plan-h">목표 평균 <b>${res.target.toFixed(2)}</b> 이하 · 기말도 중간 등수 그대로면 <b>${pct(base.p)}</b> <small>(기대 평균 ${base.e.toFixed(2)})</small></p>
-      <p class="plan-h ${res.reached ? "ok" : "warn"}">${base.p >= PLAN_P && idx.every((v, i) => !v || want[i]) ? "지금처럼만 해도 목표 달성이 유력해요" : res.reached ? "이 작전이면 목표 달성 확률" : "최대한 올려도 목표 달성 확률"} <b>${pct(res.p)}</b> <small>(기대 평균 ${res.e.toFixed(2)})</small></p>`
-      : `<p class="plan-h">기말도 중간 등수 그대로면 기대 평균 <b>${base.e.toFixed(2)}</b> · 이 작전이면 기대 평균 <b>${res.e.toFixed(2)}</b></p>`;
-    out += `<div class="plan-tbl">${order.map(i => { const c = curves[i], pt = c.pts[idx[i]], top = pt.gp.reduce((bi, v, k, a) => v > a[bi] ? k : bi, 0), up = c.r0 - pt.r, g = want[i];
-      const goal = g ? `<em class="${need[i].ok ? "ok" : "warn"}">${g}등급 목표 · ${need[i].ok ? "" : "1등까지 올려도 "}${g}등급 이내 확률 ${pct(pt.gp.slice(0, g).reduce((a, b) => a + b, 0))}</em>` : "";
-      return `<div class="pr${up > 0 ? " up" : ""}"><b>${esc(c.name)}</b><span>${up > 0 ? `기말 <i>${pt.r}등</i>/${c.N}명 <em>▲${up}등</em>` : `지금 등수 유지 <small>(기말도 약 ${c.r0}등)</small>`}</span><span>점수로 약 ${Math.round(pt.q)}점 · 학기말 ${top + 1}등급 <small>${pct(pt.gp[top])}</small></span>${goal ? `<span class="pgoal">${goal}</span>` : ""}</div>`; }).join("")}</div>
-      <div class="plan-eff"><b>효율 순서</b> <small>같은 노력(반 인원의 5%만큼 앞당기기) 한 칸마다 평균 등급이 좋아지는 정도</small>${curves.map((c, i) => i).sort((a, b) => res.first[b] - res.first[a]).map((i, n) => `<div><span>${n + 1}. ${esc(curves[i].name)}${curves[i].w > 1 ? ` <small>${curves[i].w}학점</small>` : ""}</span><i style="width:${Math.max(2, res.first[i] / Math.max(...res.first, 1e-9) * 100)}%"></i><em>−${res.first[i].toFixed(3)}</em></div>`).join("")}</div>
-      <p class="plan-f">목표 달성 확률이 ${Math.round(PLAN_P * 100)}% 넘는 가장 적은 노력의 조합이에요. 가정: 반 인원의 같은 비율(5%)을 앞당기는 노력은 과목마다 같다고 봤고, 과목 사이 등급은 서로 따로라고 봤어요. 점수는 기말 점수가 중간과 비슷한 모양일 때의 대략이에요.</p></div>`;
-    return out;
-  }
-  function cumHtml(rows) {
-    const num0 = (k, lo, hi) => parseFloat(okVal(rawOf(k), lo, hi)) || 0, C = num0("cum-c", 1, 300), A = num0("cum-a", 1, 5), T = num0("cum-t", 1, 5);
-    const c = rows.reduce((a, d) => a + (+d.cr || 0), 0), nocr = rows.filter(d => !(+d.cr)).length;
-    let out = "";
-    if (C && A && T && c) {
-      const x = (T * (C + c) - A * C) / c, tot = C + c;
-      if (x >= 5) out = `<p class="cum-r"><b>이번 학기가 전부 5등급이어도</b> 누적 ${T.toFixed(2)} 이하가 돼요. 이미 여유 있어요.</p>`;
-      else if (x < 1) out = `<p class="cum-r warn">이번 학기를 전부 1등급 받아도 누적 ${T.toFixed(2)}에는 닿지 않아요 <small>(최선이면 누적 ${((A * C + c) / tot).toFixed(2)})</small></p>`;
-      else out = `<p class="cum-r">누적 <b>${T.toFixed(2)}</b> 이하가 되려면 이번 학기(${c}학점) 평균 등급이 <b>${(Math.floor(x * 100) / 100).toFixed(2)}</b> 이하여야 해요.</p>
-        <button class="pgb" type="button" data-cumset="${(Math.floor(x * 100) / 100).toFixed(2)}">이 평균을 작전표 목표로 넣기</button>`;
-      const e = planRes && planRes.key === planKey(rows) ? planRes.e : null;
-      if (e) out += `<p class="cum-r">작전표대로 되면 이번 학기 기대 ${e.toFixed(2)} → 누적 약 <b>${((A * C + e * c) / tot).toFixed(2)}</b></p>`;
-    } else out = `<p class="cum-f">이전 학기까지의 이수 학점, 누적 평균 등급, 목표 누적 평균을 넣으면 이번 학기에 필요한 평균 등급을 계산해요.</p>`;
-    return `<details class="cum" data-more="cum"${openIds.includes("cum") ? " open" : ""}><summary>📚 누적 내신 계산기</summary>
-      <div class="cum-in"><label>지난 학기까지 이수 학점${numIn(`data-score="cum-c" inputmode="numeric" placeholder="예: 34"`, rawOf("cum-c"), 1, 300, "학점")}</label><label>누적 평균 등급${numIn(`data-score="cum-a" inputmode="decimal" placeholder="예: 2.1"`, rawOf("cum-a"), 1, 5, "")}</label><label>목표 누적 평균${numIn(`data-score="cum-t" inputmode="decimal" placeholder="예: 2.0"`, rawOf("cum-t"), 1, 5, "")}</label></div>
-      ${out}<p class="cum-f">이번 학기 학점은 위 과목들의 학점 합(${c}학점)을 써요${nocr ? ` (학점 정보가 없는 ${nocr}과목은 빠져 있어요)` : ""}. 입력값은 이 기기의 브라우저에만 저장돼요.</p></details>`;
-  }
-  function semRkHtml(rk, N) {
-    const pc = rk.mid / N * 100, pt = pc < 10 ? pc.toFixed(1) : Math.round(pc);
-    const rg = rk.lo === rk.hi ? `${rk.lo}등` : `${rk.lo}~${rk.hi}등`;
-    return `<p class="semrk">예상 학기말 등수 <b>약 ${rk.mid}등</b> <small>(${N}명 중 상위 ${pt}% · 90% 범위 ${rg})</small></p>`;
-  }
-  function probRankHtml(mid, fin, rr, guessed, pstr) {
-    const r = semGpRank(mid, fin, rr, pstr); if (!r) return "";
-    const pct = rr / r.N * 100;
-    return `<div class="sp"><p class="sp-h">${guessed ? "기말도 중간과 비슷한 " : "기말 "}<b>${rr}등</b>이면 <small>(${r.N}명 중 상위 ${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%)</small></p>
-      ${gpBlock(r.gp, mid.id)}${semRkHtml(r.rk, r.N)}
-      <p class="rawme">기말 ${rr}등은 점수로 약 <b>${Math.round(r.q)}</b>점 <small>참고용 · 기말 난이도·점수 퍼짐에 따라 ${Math.round(r.lo)}~${Math.round(r.hi)}점</small></p></div>`;
-  }
   const pctTxt = p => p >= 0.995 ? "99% 이상" : p > 0 && p < 0.01 ? "1% 미만" : Math.round(p * 100) + "%";
-  function probHtml(mid, fin, fx, guessed, pstr) {
-    const r = semGp(mid, fin, fx, pstr); if (!r) return "";
-    if (mid.compact) return `<div class="sp">${gpBlock(r.gp, mid.id, true)}
-      <p class="rawme">학기말 원점수 <b>${num(r.raw)}</b>점 <small>중간 ${esc(r.m.raw)}×25% + 기말 ${num(fx)}×25% + 수행 ${num(r.perf)}</small></p></div>`;
-    return `<div class="sp"><p class="sp-h">${guessed ? "기말도 중간과 같은 " : "기말 "}<b>${num(fx)}</b>점이면</p>
-      ${gpBlock(r.gp, mid.id)}${semRkHtml(r.rk, r.N)}
-      <p class="rawme">학기말 원점수 <b>${num(r.raw)}</b>점 <small>참고용 · 중간 ${esc(r.m.raw)}×25% + 기말 ${num(fx)}×25% + 수행 ${num(r.perf)}</small></p></div>`;
-  }
-  function semHtml(mid, fin, fstr, note = true, pstr = "", slider = false, rstr = "") {
-    const s = semInfo(mid, fin, fstr, pstr);
-    if (!s.M) return `<div class="sem"><p class="sem-f">${mid.hiddenEst ? "정보가 적은 과목이라, 중간 탭에서 이 과목의 '추정 컷 보기'를 켜면 계산돼요." : "중간 분포 정보가 아직 없어서 학기말 등급을 계산할 수 없어요."}</p></div>`;
-    if (!s.m) return `<div class="sem"><p class="sem-f">중간 점수를 넣으면 학기말 등급 확률이 나와요.</p></div>`;
-    // 기말 전(slider): 목표 등수로. 비어 있으면 '기말도 중간과 비슷한 등수'로 먼저 보여줌 (저장은 안 함)
-    // 기말 데이터가 있으면: 실제 기말 점수로
-    let center, range = "";
-    if (slider && semMode === "score") {
-      const f0 = parse(fstr), guessed = !f0, fx = Math.max(0, Math.min(100, f0 ? f0.n : s.m.n));
-      center = probHtml(mid, fin, fx, guessed, pstr);
-      range = `<input type="range" class="semrange" min="0" max="100" step="0.5" value="${fx}" data-mid="${esc(mid.id)}" data-mode="score" aria-label="${esc(mid.subject)} 기말 목표 점수"><div class="rr" aria-hidden="true"><span>0점</span><span>100점</span></div>`;
-    } else if (slider) {
-      const N = s.M.N, r0 = parse(rstr), guessed = !r0;
-      const rr = Math.max(1, Math.min(N, Math.round(r0 ? r0.n : s.M.above(s.m.n))));
-      center = probRankHtml(mid, fin, rr, guessed, pstr);
-      range = `<input type="range" class="semrange rank" min="1" max="${N}" step="1" value="${rr}" data-mid="${esc(mid.id)}" data-mode="rank" aria-label="${esc(mid.subject)} 기말 목표 등수"><div class="rr" aria-hidden="true"><span>${N}등</span><span>1등</span></div>`;
-    } else center = s.f ? probHtml(mid, fin, Math.max(0, Math.min(100, s.f.n)), false, pstr) : `<p class="sem-f">기말 점수를 넣으면 학기말 등급 확률이 나와요.</p>`;
-    let cmt = "";
-    const atBase = slider && !(semMode === "score" ? parse(fstr) : parse(rstr));   // 목표를 안 정한 상태 = 중간 등수 그대로
-    if (slider) { const b = semGpRank(mid, fin, Math.max(1, Math.round(s.M.above(s.m.n))), pstr); cmt = b ? semComment(b.gp) + " <small>(기말도 중간 등수 그대로라면)</small>" : ""; }
-    else if (s.f) cmt = semComment(semGp(mid, fin, Math.max(0, Math.min(100, s.f.n)), pstr).gp, !!mid.hideNeeds);
-    const scoreTxt = x => !x.sr ? `점수로는 ${x.from}점 이상`
-      : `점수로는 ${x.from}점 이상 · 기말 난이도·퍼짐 따라 ${x.sr[0] ?? 0}~${x.sr[1] ?? 100}${x.sr[1] === null ? "점↑" : "점"}`;
-    // 기말 전에는 칸을 누르면 그 등수(점수 모드면 점수)가 내 기말 목표로 들어감
-    const need = s.need.map(x => {
-      const body = `<em>${x.g + 1}등급</em>${x.from === 0 ? "기말 몇 등이든 유력"
-        : x.from === null ? `기말 만점이어도 어려움 <small>(${x.best}%)</small>`
-        : `기말 <b>약 ${x.rank}등</b> 안${x.rlo !== x.rhi ? ` <small>(${x.rlo}~${x.rhi}등)</small>` : ""}<small class="sc">${scoreTxt(x)}</small>`}`;
-      return slider && x.from
-        ? `<button type="button" class="nb g${x.g + 1}" data-goalmid="${esc(mid.id)}" data-grank="${x.rank}" data-gscore="${x.from}" aria-label="${x.g + 1}등급 목표로 설정">${body}<i>목표로 설정 →</i></button>`
-        : `<span class="nb g${x.g + 1}">${body}</span>`;
-    }).join("");
-    return `<div class="sem"><div class="sem-h">학기말 등급 확률 <small>중간 ${esc(s.m.raw)}점 · ${s.p ? `수행 ${esc(s.p.raw)}점 기준` : "수행 만점으로 계산"}${(pn => pn && pn.on ? ` · 다른 학생 ${pn.n}명 수행 ${pn.d}점 감점 반영` : "")(penOf(mid))}</small></div>
-      ${s.pBad ? `<p class="sem-f warn">수행 점수는 50점 만점 기준으로 넣어 주세요. 지금은 만점으로 계산했어요.</p>` : ""}${cmt ? `<p class="sp-cmt">${cmt}</p>` : ""}${slider ? `<button type="button" class="samebtn" data-samemid="${esc(mid.id)}" aria-pressed="${atBase}">↺ 기말도 중간 등수 그대로라면?</button>` : ""}${range}${center}
-      ${mid.hideNeeds ? "" : `<div class="needs"><div class="needs-h">🎯 학기말 등급별 기말 목표${slider ? "<small>누르면 내 목표로 들어가요</small>" : ""}</div><div class="need">${need}</div></div>`}
-      ${note ? `<details class="sem-how"><summary>계산 방법 보기</summary><p class="sem-f">${semNote(fin, mid)}</p></details>` : ""}</div>`;
-  }
-  const semKey = mid => "sem-" + mid.id;
   const perfKey = mid => "perf-" + mid.id;
-  const semrKey = mid => "semr-" + mid.id;     // 기말 목표 등수
   // 수행 감점(다른 학생 일부): 감점 점수·인원 입력 (감점 사정이 있는 과목만)
   const penIn = mid => {
     const c = mid.perf_pen; if (!c) return "";
@@ -1648,57 +1433,6 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       <div class="semin"><label>그 학생들 수행 감점 (점)${numIn(`data-score="pen-${id}" inputmode="decimal" placeholder="0"`, rawOf("pen-" + mid.id), 0, 50, "점")}</label><label>그 학생 수 (명)${numIn(`data-score="penn-${id}" inputmode="numeric" placeholder="${c.n}"`, rawOf("penn-" + mid.id), 0, N, "명")}</label></div>
       <small>수행 1점은 중간+기말 합계 4점과 같아요. 내 수행이 깎였다면 위 '수행' 칸에 내 수행 점수를 따로 넣어 주세요.</small></div>`;
   };
-  // 지난 학기 기준선(이 브라우저에만 저장): "이 정도 해서 그 등급이었다"를 이번 학기 숫자로 옮겨 비교용으로 보여 줌. 예측 확률은 바꾸지 않음.
-  // 지난 학기 등수를 수강자수로 나눈 비율(상위 몇 %)을 이번 학기 인원에 곱해 이번 학기 등수로 바꿈
-  const GQ = [0.10, 0.34, 0.66, 0.90];
-  // 지난 학기와 이번 학기를 같은 '상위 몇 %' 눈금에 올려 놓고 비교하는 그림 (등급 구간 색)
-  function baseTrack(mid, bn, bm, bf, bs, s0) {
-    const B = [0, .1, .34, .66, .9, 1], pos = f => { f = Math.max(0, Math.min(1, f)); const k = Math.min(4, B.findIndex((v, i) => i < 5 && f <= B[i + 1])); return (k + (f - B[k]) / (B[k + 1] - B[k])) * 20; },   // 등급 구간마다 같은 너비
-      x = f => Math.max(4, Math.min(96, pos(f))).toFixed(1), mk = (f, t, c, tip) => `<i class="bm ${c}" style="left:${x(f)}%" title="${esc(tip)}">${t}</i>`;
-    const pc = f => (f * 100 < 10 ? (f * 100).toFixed(1) : Math.round(f * 100)) + "%";
-    const old = [], cur = [], keys = [];
-    if (bm) { old.push(mk(bm / bn, "중", "old", "지난 학기 중간 상위 " + pc(bm / bn))); keys.push(`지난 중간 상위 ${pc(bm / bn)}`); }
-    if (bf) { old.push(mk(bf / bn, "기", "old", "지난 학기 기말 상위 " + pc(bf / bn))); keys.push(`지난 기말 상위 ${pc(bf / bn)}`); }
-    if (bs) { old.push(mk(bs / bn, "말", "old", "지난 학기 학기말 상위 " + pc(bs / bn))); keys.push(`지난 학기말 상위 ${pc(bs / bn)}`); }
-    if (s0 && s0.M && s0.m) {
-      const N = s0.M.N, sr = parseFloat(mid.n) ? simAt(mid, s0.m.n) : null, now = sr ? Math.max(1, sr.mid) / parseFloat(mid.n) : Math.max(1, Math.min(N, Math.round(s0.M.above(s0.m.n)))) / N;
-      cur.push(mk(now, "중", "", "이번 중간 상위 " + pc(now))); keys.push(`이번 중간 상위 ${pc(now)}`);
-      if (bf) cur.push(mk(bf / bn, "기", "ghost", "지난 기말 기준선")), keys.push("점선 = 지난 기말 기준선");
-      const g = parseInt(okVal(rawOf(semrKey(mid)), 1, N)) || 0;
-      if (g) { cur.push(mk(g / N, "목", "", "내 기말 목표 상위 " + pc(g / N))); keys.push(`내 기말 목표 ${g}등(상위 ${pc(g / N)})`); }
-    }
-    if (!old.length) return "";
-    const ax = [[10, 1], [30, 2], [50, 3], [70, 4], [90, 5]].map(a => `<span style="left:${a[0]}%">${a[1]}등급</span>`).join("");
-    return `<div class="btk" role="img" aria-label="${esc(keys.join(", "))}"><div class="btk-l"><span>지난 학기</span><div class="btrack">${old.join("")}</div></div>
-      ${cur.length ? `<div class="btk-l"><span>이번 학기</span><div class="btrack">${cur.join("")}</div></div>` : ""}
-      <div class="btk-ax"><i></i><div>${ax}</div></div>
-      <p class="btk-key"><b>왼쪽일수록 상위</b> · 등급 구간마다 같은 너비로 늘려 놓은 같은 눈금이라 위치를 바로 비교할 수 있어요. 중 = 중간, 기 = 기말, 말 = 학기말, 목 = 내 기말 목표 <small>(색 = 등급 구간)</small></p></div>`;
-  }
-  function baseHtml(mid) {
-    const id = esc(mid.id), kn = "bn-" + mid.id, bn = parseInt(okVal(rawOf(kn), 1, 9999)) || 0, hi = bn || 9999;
-    const val = k => parseInt(okVal(rawOf(k + "-" + mid.id), 1, hi)) || 0, bm = val("bm"), bf = val("bf"), bs = val("bs");
-    const p1 = x => { const v = x * 100; return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
-    const inp = (k, lab, ph, h) => `<label>${lab}${numIn(`data-score="${k}-${id}" inputmode="numeric" placeholder="${ph}"`, rawOf(k + "-" + mid.id), 1, h, "")}</label>`;
-    const lines = [];
-    if (bn && (bm || bf || bs)) {
-      const ps = rawOf(perfKey(mid)), s0 = semInfo(mid, null, "", ps);
-      if (bs) { const R = GQ.map(q => Math.floor(q * bn + 0.5)), gr = 1 + R.filter(r => bs > r).length; lines.push(`지난 학기 학기말은 <b>${bs}/${bn}등</b>(상위 ${p1(bs / bn)}%) → <b>${gr}등급</b>이었어요 <small>(1등급 경계 ${R[0]}등)</small>`); }
-      if (s0.M && s0.m) {
-        const M = s0.M, N = M.N;
-        if (bm) { const sr = parseFloat(mid.n) ? simAt(mid, s0.m.n) : null,   // 성적표로 아는 석차는 그대로, 아니면 계산한 석차
-            now = sr ? Math.max(1, sr.mid) / parseFloat(mid.n) : Math.max(1, Math.min(N, Math.round(M.above(s0.m.n)))) / N, was = bm / bn, d = now - was;
-          lines.push(`중간: 지난 학기 상위 ${p1(was)}% → 이번 상위 ${p1(now)}% <small>(${d > 0.03 ? "지난 학기보다 조금 아래" : d < -0.03 ? "지난 학기보다 조금 위" : "지난 학기와 비슷"})</small>`); }
-        if (bf) { const rr = Math.max(1, Math.min(N, Math.round(bf / bn * N))), g = semGpRank(mid, null, rr, ps), top = g.gp.reduce((bi, v, k, a) => v > a[bi] ? k : bi, 0);
-          lines.push(`기말: 지난 학기 상위 ${p1(bf / bn)}%(${bf}/${bn}) → 이번 학기로는 <b>약 ${rr}등 · 점수로 약 ${Math.round(g.q)}점</b>. 이 기준을 다시 하면 학기말 1등급 <b>${pctTxt(g.gp[0])}</b>${top > 0 ? ` <small>(가장 유력 ${top + 1}등급 ${pctTxt(g.gp[top])})</small>` : ""} <small>· 예상 학기말 약 ${g.rk.mid}등</small>
-            <button type="button" class="blset" data-goalmid="${id}" data-grank="${rr}" data-gscore="${Math.round(g.q)}"><em>지난 학기 기준선을</em>이 기준으로 기말 목표 정하기</button>`); }
-      } else lines.push(`<small>이번 학기 중간 점수를 넣으면 이번 학기 숫자로 옮겨 줘요.</small>`);
-    } else if (!bn && (bm || bf || bs)) lines.push(`<small>지난 학기 수강자수를 넣어야 이번 학기로 옮길 수 있어요.</small>`);
-    let track = ""; if (bn && (bm || bf || bs)) { try { track = baseTrack(mid, bn, bm, bf, bs, semInfo(mid, null, "", rawOf(perfKey(mid)))); } catch { track = ""; } }
-    return `<details class="base" data-more="base-${id}"${openIds.includes("base-" + mid.id) ? " open" : ""}><summary>📌 지난 학기 기준선 <small>${bn && (bf || bs) ? `지난 학기 ${bf ? "기말 상위 " + p1(bf / bn) : "학기말 상위 " + p1(bs / bn)}% · 펼쳐서 이번 학기와 비교` : "선택 · 이 브라우저에만 저장 · 예측 확률은 안 바꿔요"}</small></summary>
-      <p class="base-h">성적표의 지난 학기 <b>${esc(mid.alias || mid.subject)}</b> 등수를 넣으면, "그때 이 정도 해서 그 등급이었다"를 이번 학기 숫자로 옮겨 보여 줘요.</p>
-      <div class="base-in">${inp("bm", "중간 등수", "예: 43", hi)}${inp("bf", "기말 등수", "예: 11", hi)}${inp("bs", "학기말 등수", "예: 23", hi)}<label>수강자수${numIn(`data-score="bn-${id}" inputmode="numeric" placeholder="예: 226"`, rawOf(kn), 1, 9999, "")}</label></div>
-      ${track}${lines.length ? `<div class="base-r">${lines.map(l => `<p>${l}</p>`).join("")}</div>` : ""}</details>`;
-  }
   const perfIn = mid => `<label>수행 (50점)${numIn(`data-score="${esc(perfKey(mid))}" inputmode="decimal" placeholder="50"`, rawOf(perfKey(mid)), 0, 50, "점")}</label>`;
   // 기말 과목 → 같은 과목 중간 (내 중간 점수 포함, 정보 적은 과목은 보기 설정 따름)
   function midOf(fin) {
@@ -1776,63 +1510,19 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       <p class="fh-ref">참고용 · ${rk}</p>
       <details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
   }
-  // 기말 데이터가 들어온 뒤: 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상
+  // 기말 과목 행마다 같은 과목 중간 점수와 합쳐 학기말 예상 안내
   function semRow(fin) {
     const midExam = PAIR[fin.exam]; if (!midExam) return "";
     const mid = docs.find(x => x.exam === midExam && x.subject === fin.subject); if (!mid) return "";
-    // 기말 컷을 아직 계산하지 않았으면(분포 없음) 준비 중 계산기처럼 '기말이 중간과 비슷하다'고 보고 계산
-    const finUse = binsOf(fin) ? fin : null;
-    return `<div class="semin">${perfIn(mid)}</div>${penIn(mid)}` + semHtml({ ...mid, my: myScore(mid.id), hideNeeds: examOver(fin), compact: !!parse(fin.my) }, finUse, fin.my, !parse(fin.my), rawOf(perfKey(mid)));
+    const hasMid = !!parse(myScore(mid.id));
+    return `<div class="semin">${perfIn(mid)}</div>${penIn(mid)}<div class="sem"><div class="sem-h">학기말 등급 확률</div><p class="sem-f">${hasMid ? "기말 점수를 넣으면 학기말 1등급 확률이 나와요." : "중간·기말 점수를 넣으면 학기말 1등급 확률이 나와요."}</p></div>`;
   }
 
   const exams = () => [...new Set(docs.map(d => d.exam))].sort().reverse();
-  // 아직 컷이 없는 다가오는 시험: 칩만 보여주고 '준비 중' 안내 (cuts.json에 과목이 생기면 자동으로 일반 시험이 됨)
-  const UPCOMING = ["2026 2학기 기말"];
-
-  // 기말 목표 계산기는 처음 열 때 과목마다 다른 학생 점수를 수천 개씩 뽑아서 느린 휴대폰에선 1~2초 걸림.
-  // 첫 화면이 다 뜬 뒤 쉬는 시간에 내 과목을 하나씩 미리 계산해 두면 누르자마자 열림 (결과는 같은 저장소에 들어감)
-  function warmSem() {
-    const fin = UPCOMING.find(e => PAIR[e] && !exams().includes(e)); if (!fin) return;
-    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 300);
-    const todo = docs.filter(d => d.exam === PAIR[fin] && (d.common || (sel || []).includes(d.subject)));
-    const next = () => {
-      const d = todo.shift(); if (!d) return;
-      const v = viewOf({ ...d, my: myScore(d.id) });
-      if (semModel(v, null) && parse(v.my)) semInfo(v, null, "", rawOf(perfKey(v)));
-      idle(next);
-    };
-    idle(next);
-  }
 
   // 그린 뒤: 숫자 카운트, 방금 고친 과목(.fresh) 표시 해제
   let freshId = null;
-  function render() { renderCore(); animateNumbers(); moveAnim(); slideRanges(); freshId = null; }
-  // 기말 목표 슬라이더: 다른 방법(목표 칸 누르기, 숫자 입력)으로 값이 바뀌면 이전 위치에서 미끄러지게.
-  // 움직이는 도중 손으로 잡으면 바로 멈춤. 직접 끌 때 값은 입력 처리에서 기억해 둠
-  const prevRange = {}, runningRange = {};
-  const rangeKey = el => el.dataset.mid + "|" + el.dataset.mode;
-  function slideRanges() {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelectorAll("input.semrange").forEach(el => {
-      const k = rangeKey(el), to = parseFloat(el.value), now0 = performance.now(), run = runningRange[k];
-      let from, t0, dur = 450;
-      if (run && run.to === to && now0 < run.t0 + run.dur) ({ from, t0 } = run);   // 다시 그려져도 이어서
-      else { from = prevRange[k]; t0 = now0; }
-      prevRange[k] = to;
-      if (reduce || from == null || from === to) return;
-      runningRange[k] = { from, to, t0, dur };
-      const step = parseFloat(el.step) || 1;
-      let stop = false; const halt = () => { stop = true; delete runningRange[k]; };
-      el.addEventListener("pointerdown", halt, { once: true }); el.addEventListener("keydown", halt, { once: true });
-      const tick = now => {
-        if (stop || !el.isConnected) return;
-        const q = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - q, 3);
-        el.value = String(Math.round((from + (to - from) * e) / step) * step);
-        if (q < 1) requestAnimationFrame(tick); else el.value = String(to);
-      };
-      tick(now0); requestAnimationFrame(tick);
-    });
-  }
+  function render() { renderCore(); animateNumbers(); moveAnim(); freshId = null; }
   // 위치·너비가 바뀐 요소(data-mv): 이전 자리에서 새 자리로 부드럽게 (다시 그려도 이어지게 이전 style을 기억)
   const prevMv = {};
   function moveAnim(root = document) {
@@ -1873,34 +1563,15 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (document.activeElement?.classList.contains("myin")) { renderWaiting = true; return; }
     renderWaiting = false;
     const list = exams();
-    const soon = UPCOMING.filter(e => !list.includes(e));
-    if (!current || !(list.includes(current) || soon.includes(current))) current = list.find(e => PAIR[e]) || list[0] || null;   // 처음 열면 기말(열려 있으면)부터
+    if (!current || !list.includes(current)) current = list.find(e => PAIR[e]) || list[0] || null;   // 처음 열면 기말(열려 있으면)부터
     $("chips").innerHTML = list.map(e =>
-      `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("")
-      + soon.map(e => `<button class="chip soon" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}<em class="open">목표 계산기 OPEN</em></button>`).join("");
-    const isSoon = soon.includes(current);
-    // 기말 목표 계산기 배너: 계산기 탭이 아니고, 닫지 않았을 때만
-    // 기말 탭이 열린(컷/점수 입력 가능) 상태면 '기말 오픈' 배너, 아직 준비 중이면 기존 '목표 계산기' 배너
+      `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("");
     const finOpen = list.find(e => PAIR[e]);
-    const pkey = finOpen ? "gradecut-promo-fin-closed" : "gradecut-promo-closed";
-    let promoClosed = false; try { promoClosed = localStorage.getItem(pkey) === "1"; } catch {}
-    if (finOpen) {
-      $("promoTitle").textContent = "기말고사 오픈!"; $("promoGo").dataset.goexam = "open";
-      $("promoText").textContent = "기말 점수를 넣으면 이번 기말 등수와 학기말 1등급 확률을 바로 알려드려요. 컷이 올라오면 실제 값으로 바뀌어요.";
-      $("promoGo").textContent = "기말 보러 가기 →";
-    }
-    $("promo").hidden = (finOpen ? current === finOpen : isSoon) || promoClosed || !(finOpen || soon.length);
-    const base = isSoon ? PAIR[current] : current;     // 준비 중인 기말 탭: 과목 목록은 같은 학기 중간에서
-    $("picker").hidden = isSoon && !base;
-    if (isSoon && !base) {
-      $("summary").hidden = true;
-      $("examTitle").textContent = current;
-      $("count").textContent = "준비 중";
-      $("rows").innerHTML = `<div class="soonbox"><b>COMING SOON</b><p>${esc(current)} 등급컷은 시험이 끝나고 컷이 나오는 대로 여기에 올라와요.</p><p>중간고사처럼 과목별 컷, 내 등급, 석차 계산을 그대로 쓸 수 있어요.</p></div>`;
-      return;
-    }
+    let promoClosed = false; try { promoClosed = localStorage.getItem("gradecut-promo-fin-closed") === "1"; } catch {}
+    $("promo").hidden = !finOpen || current === finOpen || promoClosed;
+    $("picker").hidden = false;
     if (!current) { $("examTitle").textContent = "아직 등급컷이 없어요"; $("rows").innerHTML = ""; return; }
-    const examDocs = docs.filter(d => d.exam === base);
+    const examDocs = docs.filter(d => d.exam === current);
     const electives = examDocs.filter(d => !d.common).sort((a, b) => a.subject.localeCompare(b.subject, "ko"));
     const showPick = picking || !sel;
     const chosen = sel || [];
@@ -1912,28 +1583,6 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const rows = examDocs.filter(d => d.common || chosen.includes(d.subject))
       .sort((a, b) => (b.common ? 1 : 0) - (a.common ? 1 : 0) || a.subject.localeCompare(b.subject, "ko"))
       .map(d => viewOf({ ...d, my: myScore(d.id), g: scores[d.id]?.g || "" }));
-    lastSemRows = isSoon ? rows : null;
-    if (isSoon) {
-      $("summary").hidden = true;
-      $("examTitle").textContent = current + " · 기말 목표 계산기";
-      $("count").textContent = "기말 컷 준비 중";
-      $("rows").innerHTML = `<div class="soonhead"><b>COMING SOON</b><p>${esc(current)} 등급컷은 시험이 끝나고 컷이 나오는 대로 올라와요.</p>
-          <div class="hero"><h2>기말 목표 계산기</h2><p>중간 점수를 넣고 기말 목표를 정하면, 학기말 1등급 확률을 바로 알려드려요. 막대를 움직이면서 기말에서 얼마나 해야 하는지 감을 잡아 보세요.</p>
-          <div class="seg" role="group" aria-label="기말 목표 정하는 방법"><span class="thumb" aria-hidden="true" data-mv="segthumb" style="transform:translateX(${semMode === "score" ? 100 : 0}%)"></span><button type="button" data-semmode="rank" aria-pressed="${semMode === "rank"}">목표 등수로</button><button type="button" data-semmode="score" aria-pressed="${semMode === "score"}">목표 점수로</button></div>
-          <p class="sem-f">${semMode === "rank" ? "등수로 정하면 기말이 쉽든 어렵든 같은 자리라서 확률이 더 정확해요." : "점수로 정하면 기말이 쉬운지 어려운지에 따라 같은 점수도 자리가 달라져서, 그만큼 확률이 덜 확실해요."}</p>
-          <button class="tbtn" type="button" id="saveSem"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>기말 예상 이미지로 저장</button>
-          <p>기말 난이도, 점수가 퍼진 정도, 중간을 잘 본 사람이 기말도 잘 보는 정도처럼 아직 모르는 건 여러 경우를 확률에 다 섞어 넣었어요. 학기말 = 중간 25% + 기말 25% + 수행 50%.</p><p class="sem-f">${semNote(null)}</p></div></div>`
-        + planHtml(rows) + cumHtml(rows) + rows.map((d, ri) => {
-          const midIn = `<label>중간 점수${numIn(`data-score="${esc(d.id)}" inputmode="decimal" placeholder="입력"`, rawOf(d.id), 0, 100, "점", scoreIssue(d, rawOf(d.id)))}</label>`;
-          const fk = semMode === "rank" ? semrKey(d) : semKey(d);
-          const N = parseInt(d.n) || 999;
-          const finIn = semMode === "rank"
-            ? `<label>기말 목표 등수${numIn(`data-score="${esc(fk)}" inputmode="numeric" placeholder="예: 20"`, rawOf(fk), 1, N, "등")}</label>`
-            : `<label>기말 목표 점수${numIn(`data-score="${esc(fk)}" inputmode="decimal" placeholder="입력"`, rawOf(fk), 0, 100, "점")}</label>`;
-          return `<div class="row${d.id === freshId ? " fresh" : ""}" style="--i:${ri}"><div class="subj"><div class="sname"><span>${nameOf(d)}</span><small>${d.cr ? d.cr + "학점" : ""}</small></div></div><div class="semin">${midIn}${finIn}${perfIn(d)}</div>${penIn(d)}${baseHtml(d)}${semHtml(d, null, okVal(rawOf(semKey(d)), 0, 100), false, rawOf(perfKey(d)), true, okVal(rawOf(semrKey(d)), 1, N))}</div>`;
-        }).join("");
-      return;
-    }
     const sum = summaryHtml(rows);
     $("summary").innerHTML = sum;
     $("summary").hidden = !sum;
@@ -2067,32 +1716,17 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     else if (t.id === "pickDone") { if (!sel) sel = []; picking = false; saveSel(); render(); }
     else if (t.id === "pickEdit") { picking = true; render(); }
     else if (t.dataset.themeSet) setTheme(t.dataset.themeSet, true);
-    else if (t.id === "saveSem" || (t.id === "saveImg" && lastSemRows)) { saveSemImage(); }
     else if (t.id === "saveImg") { if (lastSum) saveImage(); else $("status").textContent = "점수를 하나 이상 넣으면 이미지를 만들 수 있어요."; }
     else if (t.id === "moveBtn") { const box = $("move"); box.hidden = !box.hidden; t.setAttribute("aria-expanded", String(!box.hidden)); $("clearAsk").hidden = true; if (!box.hidden) { $("moveLink").value = moveLink(); $("moveLink").select(); } }
     else if (t.id === "moveCopy") { const v = $("moveLink").value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { $("status").textContent = "링크를 복사했어요. 다른 기기에서 열어 보세요."; }, () => { $("moveLink").select(); document.execCommand?.("copy"); $("status").textContent = "링크를 길게 눌러 복사해 주세요."; }); }
-    else if (t.dataset.goexam) { current = t.dataset.goexam === "open" ? (exams().find(e => PAIR[e]) || current) : (UPCOMING.find(e => !exams().includes(e)) || current); render(); document.querySelector(".sheet")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-    else if (t.id === "promoClose") { try { localStorage.setItem(exams().some(e => PAIR[e]) ? "gradecut-promo-fin-closed" : "gradecut-promo-closed", "1"); } catch {} $("promo").hidden = true; }
-    else if (t.dataset.samemid) {
-      const mid = docs.find(x => x.id === t.dataset.samemid);
-      if (mid) { saveScore(semMode === "rank" ? semrKey(mid) : semKey(mid), ""); $("status").textContent = "기말도 중간 등수 그대로라고 보고 다시 계산했어요."; render(); }
-    }
-    else if (t.dataset.goalmid) {
-      const mid = docs.find(x => x.id === t.dataset.goalmid);
-      if (mid) { const rank = semMode === "rank"; saveScore(rank ? semrKey(mid) : semKey(mid), rank ? t.dataset.grank : t.dataset.gscore);
-        $("status").textContent = `${t.querySelector("em")?.textContent || ""} 목표로 설정했어요 (기말 ${rank ? t.dataset.grank + "등" : t.dataset.gscore + "점"}).`; render();
-        document.querySelector(`[data-mid="${CSS.escape(mid.id)}"]`)?.closest(".sem")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
-    }
+    else if (t.dataset.goexam) { current = exams().find(e => PAIR[e]) || current; render(); document.querySelector(".sheet")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if (t.id === "promoClose") { try { localStorage.setItem("gradecut-promo-fin-closed", "1"); } catch {} $("promo").hidden = true; }
     else if (t.dataset.qgapply) {
       const r = qgCalc(t.dataset.qgapply);
       if (!r) { $("status").textContent = "정답 번호를 먼저 넣어 주세요."; return; }
       saveScore(t.dataset.qgapply, String(r.score)); qgOpen.delete(t.dataset.qgapply);
       $("status").textContent = `채점 결과 ${r.score}점을 내 점수로 넣었어요.`; render();
     }
-    else if (t.id === "planGo") { runPlan(); }
-    else if (t.dataset.cumset) { saveScore("plan-t", t.dataset.cumset); $("status").textContent = "목표 평균을 작전표에 넣었어요. '작전표 짜기'를 눌러 주세요."; render(); }
-    else if (t.dataset.pg) { const k = "plang-" + t.dataset.pg, cur = rawOf(k); saveScore(k, cur === t.dataset.g ? "" : t.dataset.g); $("status").textContent = "목표 등급을 저장했어요. '작전표 짜기'를 눌러 주세요."; render(); }
-    else if (t.dataset.semmode) { semMode = t.dataset.semmode; try { localStorage.setItem("gradecut-sem-mode", semMode); } catch {} render(); }
     else if (t.dataset.est) { const id = t.dataset.est; showEst = showEst.includes(id) ? showEst.filter(x => x !== id) : [...showEst, id]; saveEst(); render(); }
     else if (t.id === "clear") { $("clearAsk").hidden = false; $("move").hidden = true; $("moveBtn").setAttribute("aria-expanded", "false"); }
     else if (t.id === "clearNo") { $("clearAsk").hidden = true; }
@@ -2111,17 +1745,6 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       const { lo, hi, unit } = e.target.dataset, bad = badNum(e.target.value, +lo, +hi);
       e.target.classList.toggle("bad", bad);
       if (bad) e.target.setAttribute("aria-invalid", "true"); else e.target.removeAttribute("aria-invalid");
-    }
-    // 기말 목표 슬라이더(등수/점수): 확률 블록만 바로 다시 그리고, 목표 칸과 저장값도 맞춤
-    if (e.target.classList?.contains("semrange")) {
-      const mid = docs.find(x => x.id === e.target.dataset.mid); if (!mid) return;
-      const rank = e.target.dataset.mode === "rank", v = e.target.value, key = rank ? semrKey(mid) : semKey(mid);
-      prevRange[rangeKey(e.target)] = parseFloat(v); delete runningRange[rangeKey(e.target)];
-      saveScore(key, v);
-      const box = document.querySelector(`[data-score="${key}"]`); if (box) box.value = v;
-      const sp = e.target.closest(".sem")?.querySelector(".sp"), m = { ...mid, my: myScore(mid.id) }, ps = rawOf(perfKey(mid));
-      if (sp) sp.outerHTML = rank ? probRankHtml(m, null, parseInt(v), false, ps) : probHtml(m, null, parseFloat(v), false, ps);
-      const box2 = e.target.closest(".sem"); if (box2) { box2.querySelector(".samebtn")?.setAttribute("aria-pressed", "false"); animateNumbers(box2); moveAnim(box2); }
     }
   });
   document.addEventListener("change", e => { if (e.target.dataset?.score) saveScore(e.target.dataset.score, e.target.value.trim()); });
@@ -2186,60 +1809,6 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     $("status").textContent = "이미지를 저장했어요.";
   }
-  // 과목 하나의 기말 예상: 지금 정한 목표(없으면 기말도 중간 등수 그대로)에서의 학기말 등급 확률과 한마디
-  function semSnap(d) {
-    const ps = rawOf(perfKey(d)), s = semInfo(d, null, "", ps);
-    if (!s.M || !s.m) return null;
-    const N = s.M.N, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    const rr0 = clamp(Math.round(s.M.above(s.m.n)), 1, N), base = semGpRank(d, null, rr0, ps);
-    const out = { name: d.alias || d.subject, mid: s.m.raw, perf: s.p ? s.p.raw : "", cmt: semComment(base.gp).replace(/^\S+\s/, ""), goal: `기말도 중간 등수 그대로 (약 ${rr0}등)`, gp: base.gp };
-    if (semMode === "score") {
-      const f0 = parse(okVal(rawOf(semKey(d)), 0, 100));
-      if (f0) { out.goal = `기말 ${num(f0.n)}점`; out.gp = semGp(d, null, clamp(f0.n, 0, 100), ps).gp; }
-    } else {
-      const r0 = parse(okVal(rawOf(semrKey(d)), 1, N));
-      if (r0) { const rr = clamp(Math.round(r0.n), 1, N); out.goal = `기말 ${rr}등`; out.gp = semGpRank(d, null, rr, ps).gp; }
-    }
-    return out;
-  }
-  async function saveSemImage() {
-    const list = (lastSemRows || []).filter(d => parse(d.my)).map(semSnap).filter(Boolean);
-    if (!list.length) { $("status").textContent = "중간 점수를 하나 이상 넣으면 기말 예상 이미지를 만들 수 있어요."; return; }
-    try { await Promise.all(["700 40px", "500 20px"].map(f => document.fonts.load(`${f} "IBM Plex Sans KR"`)).concat(document.fonts.load('600 40px "IBM Plex Mono"'))); } catch {}
-    const W = 1080, pad = 50, cw = W - pad * 2, ch = 250, gap = 20, top = 200, H = top + list.length * (ch + gap) + 120;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const c = cv.getContext("2d"), sans = '"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif', mono = '"IBM Plex Mono", ui-monospace, monospace';
-    const OMR = "#c42f57", INK = "#1b2230", MUTED = "#5f687c", RULE = "#dfe3ea", GC = ["#d43d63", "#ef8fa8", "#e8a93a", "#7f9fd0", "#aab2bf"];
-    const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-    c.fillStyle = "#f5f6f8"; c.fillRect(0, 0, W, H);
-    c.fillStyle = OMR; c.font = `700 24px ${sans}`; c.fillText("오송고 2학년", pad, 52);
-    c.fillStyle = INK; c.font = `700 44px ${sans}`; c.fillText("등급컷", pad, 100);
-    const w1 = c.measureText("등급컷 ").width; c.fillStyle = OMR; c.fillText("아카이브", pad + w1, 100);
-    c.fillStyle = MUTED; c.font = `500 26px ${sans}`; c.fillText("학기말 등급 예상 · 기말 목표 계산기", pad, 140);
-    c.fillStyle = MUTED; c.font = `500 22px ${sans}`; c.fillText("학기말 = 중간 25% + 기말 25% + 수행 50%", pad, 176);
-    list.forEach((t, i) => {
-      const x = pad, y = top + i * (ch + gap), p1 = t.gp[0], inner = cw - 60;
-      rr(x, y, cw, ch, 18); c.fillStyle = "#ffffff"; c.fill(); c.strokeStyle = RULE; c.lineWidth = 2; c.stroke();
-      c.textAlign = "left"; c.fillStyle = INK; c.font = `700 34px ${sans}`; c.fillText(t.name.length > 10 ? t.name.slice(0, 10) + "…" : t.name, x + 30, y + 56);
-      c.fillStyle = MUTED; c.font = `500 23px ${sans}`; c.fillText(`중간 ${t.mid}점 · ${t.goal}${t.perf ? ` · 수행 ${t.perf}점` : ""}`, x + 30, y + 94);
-      c.textAlign = "right"; c.fillStyle = MUTED; c.font = `500 22px ${sans}`; c.fillText("학기말 1등급 확률", x + cw - 30, y + 46);
-      c.fillStyle = OMR; c.font = `600 56px ${mono}`; c.fillText(pctTxt(p1), x + cw - 30, y + 100); c.textAlign = "left";
-      let bx = x + 30; const by = y + 118;
-      c.save(); rr(x + 30, by, inner, 22, 11); c.clip();
-      c.fillStyle = RULE; c.fillRect(x + 30, by, inner, 22);
-      t.gp.forEach((p, k) => { const w = p >= 0.005 ? p * inner : 0; c.fillStyle = GC[k]; c.fillRect(bx, by, w, 22); bx += w; });
-      c.restore();
-      let lx = x + 30; c.font = `500 22px ${sans}`;
-      t.gp.forEach((p, k) => { if (p < 0.005) return; const txt = `${k + 1}등급 ${pctTxt(p)}`;
-        c.fillStyle = GC[k]; rr(lx, y + 164, 16, 16, 4); c.fill(); c.fillStyle = INK; c.fillText(txt, lx + 24, y + 180); lx += 24 + c.measureText(txt).width + 26; });
-      let fs = 25; c.font = `700 ${fs}px ${sans}`; while (c.measureText(t.cmt).width > inner && fs > 16) { fs--; c.font = `700 ${fs}px ${sans}`; }
-      c.fillStyle = INK; c.fillText(t.cmt, x + 30, y + 226);
-    });
-    c.fillStyle = MUTED; c.font = `500 22px ${sans}`;
-    c.fillText("기말 점수는 아직 몰라서 목표로 계산한 값이에요. 실제와 다를 수 있어요.", pad, H - 60);
-    c.fillText(location.host + location.pathname.replace(/index\.html$/, ""), pad, H - 28);
-    await shareCanvas(cv, "gradecut-my-final.png");
-  }
 
   // 개인 점수 가져오기 링크: #s=<base64 JSON>
   if (location.hash.startsWith("#s=")) {
@@ -2302,7 +1871,6 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     $("updated").textContent = when ? `마지막 업데이트 ${when} (한국 시간)` : "";
     try { localStorage.setItem(VKEY, j.updated || new Date().toISOString()); } catch {}
     render();
-    setTimeout(warmSem, 3000);
   }).catch(() => {
     $("examTitle").textContent = "등급컷을 불러오지 못했어요";
     $("rows").innerHTML = `<div class="empty">새로고침해 주세요.</div>`;
