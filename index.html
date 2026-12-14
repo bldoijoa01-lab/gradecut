@@ -1233,8 +1233,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   function semModel(mid, fin) {
     const pen = penOf(mid);
     const fd = !fin && mid.fdiff ? mid.fdiff : null;   // 시험지 비교로 정한 기말 난이도(없으면 -8·0·+8점과 0.75·1·1.25배를 똑같이 섞음)
+    const rhos = fd && fd.rho ? fd.rho : RHOS;   // 중간 1등급이던 사람이 기말에도 1등급으로 남는 비율 같은 실제 정보가 있으면 상관을 직접 지정
     const shifts = fin ? [0] : fd ? [fd.dx - fd.w, fd.dx, fd.dx + fd.w] : SHIFTS, scales = fin ? [1] : fd ? [fd.k * 0.88, fd.k, fd.k * 1.12] : SCALES;
-    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}` : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
+    const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.rho ? ",r" + fd.rho : ""}` : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");   // 추정 숨김 보기·수행 감점은 따로
     if (key in semCache) return semCache[key];
     const N = parseFloat(mid.n) || 0, im = invOf(mid), jf = fin ? invOf(fin) : im;
     if (!N || !im || !jf) return semCache[key] = null;
@@ -1248,7 +1249,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     }
     const kpen = pen && pen.on ? Math.round(pen.n / N * DRAWS) : 0, sh = pen && pen.on ? 4 * pen.d : 0;   // 뽑힌 학생들은 서로 같은 조건이라 앞쪽 kpen명이 감점된 학생
     const sets = [];
-    for (const rho of RHOS) {
+    for (const rho of rhos) {
       const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS);
       for (let i = 0; i < DRAWS; i++) Y[i] = jf(Phi(rho * Z1[i] + c * Z3[i]));
       for (const dx of shifts) for (const k of scales) {
@@ -1263,7 +1264,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     // 기말 r등 자리의 점수 (난이도 차이 없고 퍼짐 그대로일 때): above(x) = r 인 x
     const scoreAtRank = rr => { let a = 0, b = 100; if (above(0) <= rr) return 0;
       for (let i = 0; i < 40; i++) { const c = (a + b) / 2; if (above(c) > rr) a = c; else b = c; } return (a + b) / 2; };
-    return semCache[key] = { key, sets, N, mu, above, scoreAtRank, shifts, scales, dxc: shifts[1], fd, R: [0.10, 0.34, 0.66, 0.90].map(q => Math.floor(q * N + 0.5)) };
+    return semCache[key] = { key, sets, rhos, N, mu, above, scoreAtRank, shifts, scales, dxc: shifts[1], fd, R: [0.10, 0.34, 0.66, 0.90].map(q => Math.floor(q * N + 0.5)) };
   }
   function semP(set, s) {
     let a = 0, b = set.length;
@@ -1330,7 +1331,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       if (from === 0) return { g, from };
       // 등수: 난이도 차이 0인 경우에서, 관계(상관)·퍼짐마다 따로 구해 범위로 (등수는 난이도와 상관없음)
       const rk = [];
-      for (const r of RHOS) for (const k of M.scales) {
+      for (const r of M.rhos) for (const k of M.scales) {
         const v = needOf(g, pick(x => x.rho === r && x.dx === M.dxc && x.k === k)); rk.push(v === null ? 1 : rankAt(v, k));
       }
       const rank = (v => v === null ? 1 : rankAt(v))(needOf(g, pick(x => x.dx === M.dxc && x.k === M.scales[1])));
