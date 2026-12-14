@@ -350,6 +350,20 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     await p.context().close();
   }
 
+  // 10. 전자칠판용 board.json: 모델 출력과 같은 형식, 등급이 높을수록 합계 컷도 높음, 저장된 파일도 정상
+  {
+    const p = await open(b);
+    const live = await p.evaluate(() => window.gradecutBoardData && window.gradecutBoardData());
+    check('전자칠판 데이터: 과목별 1~4등급 합계 컷이 나옴', !!live && live.subjects.length > 0 && live.subjects.every(s => s.cuts.length === 4));
+    check('전자칠판 데이터: 1등급 컷 > 2등급 > 3등급 > 4등급 (합계 기준)', !!live && live.subjects.every(s => s.cuts[0].sum > s.cuts[1].sum && s.cuts[1].sum > s.cuts[2].sum && s.cuts[2].sum > s.cuts[3].sum));
+    check('전자칠판 데이터: 합계는 0~200 안', !!live && live.subjects.every(s => s.cuts.every(c => c.sum >= 0 && c.sum <= 200 && c.sum_lo <= c.sum && c.sum <= c.sum_hi)));
+    const r = await p.request.get(BASE + 'board.json');
+    const file = r.ok() ? await r.json() : null;
+    check('board.json 있음 · 과목 수가 지금 계산과 같음', !!file && !!live && file.subjects.length === live.subjects.length, file ? `${file.subjects.length} vs ${live && live.subjects.length}` : '없음');
+    check('board.json: 지금 계산과 합계 컷이 같음 (cuts.json 바꾸면 node tools/make_board.js 다시 실행)', !!file && !!live && live.subjects.every(s => { const f = file.subjects.find(x => x.id === s.id); return f && f.cuts.every((c, i) => c.sum === s.cuts[i].sum); }));
+    await p.context().close();
+  }
+
   await b.close();
   const bad = results.filter(r => !r.ok);
   console.log(`\n${results.length - bad.length}/${results.length} 통과`);
