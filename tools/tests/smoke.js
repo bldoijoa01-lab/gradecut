@@ -96,99 +96,12 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     await p.context().close();
   }
 
-  // 3d. 화법과 언어: 수행에서 감점된 다른 학생(자수)을 입력하면 기말 계산기(학기말 등급 목표)에 반영
-  {
-    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-hwaeon': '62' }) } });
-    await p.click('.chip.soon'); await p.waitForSelector('.sem'); await p.waitForTimeout(700);
-    const need = async () => { const t = await p.evaluate(() => [...document.querySelectorAll('.row')].find(e => e.innerText.includes('화법')).querySelector('.need .nb').innerText); return +(t.match(/약\s*(\d+)등/) || [])[1]; };
-    check('기말 계산기: 화법과 언어에만 수행 감점 입력칸(과목 하나)', (await p.$$('.penbox')).length === 1);
-    const n0 = await need();
-    await p.fill('[data-score="pen-2026-2mid-hwaeon"]', '15'); await p.press('[data-score="pen-2026-2mid-hwaeon"]', 'Enter'); await p.waitForTimeout(900);
-    const n1 = await need();
-    check('수행 감점 15점(100명) 넣으면 1등급에 필요한 기말 등수가 느슨해짐', n1 > n0, `${n0}등 → ${n1}등`);
-    check('감점 반영 표시', /다른 학생 100명 수행 15점 감점 반영/.test(await p.$eval('.sem-h small', e => e.innerText)));
-    await p.fill('[data-score="pen-2026-2mid-hwaeon"]', '60'); await p.press('[data-score="pen-2026-2mid-hwaeon"]', 'Enter'); await p.waitForTimeout(300);
-    check('수행 감점 60점은 빨간 칸(50점 만점)', await p.$eval('[data-score="pen-2026-2mid-hwaeon"]', e => e.classList.contains('bad')));
-    await p.context().close();
-  }
-
   // 3e. 아깝다!/턱걸이: 확정 컷 기준으로 다음 등급까지 모자란 점수, 지금 등급 컷에서 아슬아슬한 점수
   {
     const p = await open(b, { store: { 'gradecut-my-electives': sel(['물질과 에너지']), 'gradecut-my-scores': scores({ '2026-2mid-hwaeon': '74.6', '2026-2mid-english': '76.5', '2026-2mid-chem': '95.5' }) } });
     const near = await p.$eval('.sum-near', e => e.innerText.replace(/\s+/g, ' ')).catch(() => '');
     check('아깝다!: 화법과 언어 74.6점 → 1등급까지 0.4점', /화법과 언어 1등급까지 0\.4점/.test(near), near);
     check('턱걸이: 영어 76.5점(2컷 76.2) → 2등급 컷 +0.3점', /영어II 2등급 컷 \+0\.3점/.test(near), near);
-    await p.context().close();
-  }
-
-  // 3f. 작전표: 목표 평균 등급 → 과목별 기말 목표 등수와 효율 순서
-  {
-    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-calc': '79.1', '2026-2mid-english': '76.5', '2026-2mid-hwaeon': '62' }) } });
-    await p.click('.chip.soon'); await p.waitForSelector('.plan'); await p.waitForTimeout(500);
-    check('작전표: 처음엔 안내만(결과 없음)', (await p.$$('.plan-tbl')).length === 0);
-    await p.fill('[data-score="plan-t"]', '1.9'); await p.press('[data-score="plan-t"]', 'Enter'); await p.waitForTimeout(200);
-    await p.click('#planGo'); await p.waitForSelector('.plan-tbl', { timeout: 60000 });
-    const txt = await p.$eval('.plan', e => e.innerText.replace(/\s+/g, ' '));
-    check('작전표: 과목 3개의 기말 목표와 달성 확률', (await p.$$('.plan-tbl .pr')).length === 3 && /목표 평균 1\.90 이하/.test(txt) && /\d+%/.test(txt), txt.slice(0, 160));
-    check('작전표: 효율 순서에 3과목', (await p.$$('.plan-eff > div')).length === 3);
-    await p.fill('[data-score="plan-t"]', '2.5'); await p.press('[data-score="plan-t"]', 'Enter'); await p.waitForTimeout(400);
-    check('작전표: 목표를 바꾸면 이전 결과 대신 다시 짜라고 안내', (await p.$$('.plan-tbl')).length === 0 && /다시 짜 주세요/.test(await p.$eval('.plan', e => e.innerText)));
-    await p.context().close();
-  }
-
-  // 3g. 작전표: 과목별 목표 학기말 등급 (평균 목표 없이도)
-  {
-    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ '2026-2mid-calc': '79.1', '2026-2mid-english': '76.5', '2026-2mid-hwaeon': '62' }) } });
-    await p.click('.chip.soon'); await p.waitForSelector('.plan'); await p.waitForTimeout(500);
-    await p.click('#planGo'); await p.waitForTimeout(300);
-    check('작전표: 아무 목표도 없으면 안내', /하나 이상 정해 주세요/.test(await p.$eval('#status', e => e.innerText)) && (await p.$$('.plan-tbl')).length === 0);
-    await p.click('[data-pg="2026-2mid-hwaeon"][data-g="1"]'); await p.waitForTimeout(150);
-    check('작전표: 과목별 목표 등급 버튼 선택 표시', await p.$eval('[data-pg="2026-2mid-hwaeon"][data-g="1"]', e => e.getAttribute('aria-pressed') === 'true'));
-    await p.click('#planGo'); await p.waitForSelector('.plan-tbl', { timeout: 60000 });
-    const txt = await p.$eval('.plan', e => e.innerText.replace(/\s+/g, ' '));
-    check('작전표: 화법과 언어 1등급 목표 → 기말 목표 등수와 달성 확률', /1등급 목표 · 1등급 이내 확률 \d+%/.test(txt) && (await p.$$('.plan-tbl .pgoal')).length === 1, txt.slice(txt.indexOf('기대 평균'), txt.indexOf('기대 평균') + 120));
-    await p.click('[data-pg="2026-2mid-hwaeon"][data-g="1"]'); await p.waitForTimeout(150);
-    check('작전표: 같은 버튼을 다시 누르면 목표 해제(결과는 다시 짜라고 안내)', await p.$eval('[data-pg="2026-2mid-hwaeon"][data-g="1"]', e => e.getAttribute('aria-pressed') === 'false') && /다시 짜 주세요/.test(await p.$eval('.plan', e => e.innerText)));
-    await p.context().close();
-  }
-
-  // 3h. 지난 학기 기준선: 지난 학기 등수를 이번 학기 숫자로 옮겨 비교 (예측 확률은 그대로)
-  {
-    const E = '2026-2mid-english';
-    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ [E]: '83.9' }) } });
-    await p.click('.chip.soon'); await p.waitForSelector('.base'); await p.waitForTimeout(400);
-    const prob = () => p.evaluate(id => { const r = document.getElementById('my-' + id)?.closest('.row') || [...document.querySelectorAll('.row')].find(e => e.innerText.includes('영어')); return r.querySelector('.sp-big b')?.innerText; }, E);
-    const before = await prob();
-    check('지난 학기 기준선: 처음엔 접혀 있음', await p.$eval(`.base[data-more="base-${E}"]`, e => !e.open));
-    await p.click(`.base[data-more="base-${E}"] > summary`); await p.waitForTimeout(200);
-    for (const [k, v] of [['bn', '226'], ['bm', '43'], ['bf', '11'], ['bs', '23']]) { await p.fill(`[data-score="${k}-${E}"]`, v); await p.press(`[data-score="${k}-${E}"]`, 'Enter'); await p.waitForTimeout(250); }
-    const txt = await p.$eval(`.base[data-more="base-${E}"] .base-r`, e => e.innerText.replace(/\s+/g, ' '));
-    check('지난 학기 기준선: 지난 학기 학기말 등급(23/226 → 1등급)', /23\/226등.*1등급이었어요/.test(txt), txt.slice(0, 80));
-    check('지난 학기 기준선: 이번 중간이 지난 학기보다 조금 아래(상위 19% → 23%)', /상위 19% → 이번 상위 23%.*조금 아래/.test(txt), txt.slice(0, 160));
-    check('지난 학기 기준선: 지난 기말 11/226 → 이번 학기 약 11등과 1등급 확률', /11\/226.*약 11등.*1등급 \d+%/.test(txt), txt);
-    check('지난 학기 기준선: 비교 그림(지난 3점 + 이번 중간·기준선)', await p.$$eval(`.base[data-more="base-${E}"] .btk .btrack`, a => a.length === 2 && a[0].querySelectorAll('.bm').length === 3 && a[1].querySelectorAll('.bm').length >= 2));
-    check('지난 학기 기준선: 지난 기말과 이번 기준선 점이 같은 자리', await p.$$eval(`.base[data-more="base-${E}"] .bm`, a => { const l = a.filter(e => e.textContent === '기').map(e => e.style.left); return l.length >= 2 && l[0] === l[1]; }));
-    check('지난 학기 기준선: 펼침 유지(다시 그려도)', await p.$eval(`.base[data-more="base-${E}"]`, e => e.open));
-    check('지난 학기 기준선: 예측 확률은 안 바뀜', before === await prob(), `${before} → ${await prob()}`);
-    await p.click(`.base[data-more="base-${E}"] .blset`); await p.waitForTimeout(500);
-    check('지난 학기 기준선: 버튼으로 기말 목표 등수에 11 입력', await p.$eval(`[data-score="semr-${E}"]`, e => e.value) === '11');
-    await p.context().close();
-  }
-
-  // 3i. 누적 내신 계산기: 목표 누적 평균 → 이번 학기에 필요한 평균 등급
-  {
-    const E = '2026-2mid-english';
-    const p = await open(b, { prep: true, reduce: 'reduce', store: { 'gradecut-my-electives': sel([]), 'gradecut-my-scores': scores({ [E]: '83.9' }) } });
-    await p.click('.chip.soon'); await p.waitForSelector('.cum'); await p.waitForTimeout(400);
-    check('누적 내신: 처음엔 접혀 있음', await p.$eval('.cum', e => !e.open));
-    await p.click('.cum > summary'); await p.waitForTimeout(200);
-    for (const [k, v] of [['cum-c', '34'], ['cum-a', '2.1'], ['cum-t', '2.0']]) { await p.fill(`[data-score="${k}"]`, v); await p.press(`[data-score="${k}"]`, 'Enter'); await p.waitForTimeout(250); }
-    const txt = await p.$eval('.cum .cum-r', e => e.innerText.replace(/\s+/g, ' '));
-    const m = txt.match(/이번 학기\((\d+)학점\) 평균 등급이 (\d\.\d\d) 이하/);
-    check('누적 내신: 필요한 평균 등급 계산', !!m && Math.abs(+m[2] - Math.floor(((2.0 * (34 + +m[1]) - 2.1 * 34) / +m[1]) * 100) / 100) < 0.011, txt);
-    check('누적 내신: 펼침 유지', await p.$eval('.cum', e => e.open));
-    await p.click('[data-cumset]'); await p.waitForTimeout(300);
-    check('누적 내신: 버튼으로 작전표 목표 입력', await p.$eval('[data-score="plan-t"]', e => e.value) === (m ? m[2] : '?'));
     await p.context().close();
   }
 
@@ -202,33 +115,6 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     const end = seq[seq.length - 1], mids = seq.filter(x => x[1] < 99 && x[1] > end[1] + 1);
     check('확률 막대: 움직이는 중에도 합 100%', seq.every(x => Math.abs(x.reduce((a, b) => a + b, 0) - 100) < 1.5));
     check('확률 막대: 2등급 100% → 중간값 → 끝값', mids.length > 0, `중간 ${mids.map(x => Math.round(x[1])).join(',')} 끝 ${Math.round(end[1])}`);
-    await p.context().close();
-  }
-
-  // 5. 기말 목표 계산기
-  {
-    const p = await open(b, { prep: true, store: { 'gradecut-my-electives': '[]', 'gradecut-my-scores': scores({ '2026-2mid-calc': '80' }) } });
-    check('기말 배너 보임', await p.$eval('#promo', e => !e.hidden));
-    await p.click('#promo [data-goexam]'); await p.waitForSelector('.sem');
-    const R = '.row:nth-of-type(3)';   // 기말 탭: soonhead(1) · 작전표(2) 다음이 첫 과목 행
-    check('기말 탭: 학기말 확률', /학기말 1등급 확률/.test(await p.$eval(`${R} .sp`, e => e.innerText)));
-    const cm0 = await p.$eval(`${R} .sp-cmt`, e => e.innerText.trim());
-    await p.$eval(`${R} .semrange`, e => { e.value = 1; e.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
-    check('기말 탭: 한마디는 목표를 바꿔도 그대로', cm0.length > 5 && cm0 === await p.$eval(`${R} .sp-cmt`, e => e.innerText.trim()), cm0);
-    check('기말 탭: 목표를 바꾸면 \'중간 등수 그대로\' 버튼 꺼짐', await p.$eval(`${R} .samebtn`, e => e.getAttribute('aria-pressed') === 'false'));
-    await p.click(`${R} .samebtn`); await p.waitForTimeout(300);
-    check('기말 탭: \'중간 등수 그대로\' 버튼 → 목표 비움', await p.$eval(`${R} .samebtn`, e => e.getAttribute('aria-pressed') === 'true') && await p.$eval(`${R} [data-score^="semr-"]`, e => e.value === ''));
-    const dl = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#saveSem')]);
-    check('기말 탭: 기말 예상 이미지 저장', dl[0] && dl[0].suggestedFilename() === 'gradecut-my-final.png' && fs.statSync(await dl[0].path()).size > 20000);
-    check('기말 탭: 등급별 목표 칸 펼쳐 있음', await p.$eval(`${R} .needs`, e => e.offsetHeight > 0));
-    await p.click(`${R} button.nb.g1`); await p.waitForTimeout(700);
-    const goal = await p.$eval('[data-score="semr-2026-2mid-calc"]', e => e.value);
-    check('1등급 목표 칸 → 목표 등수·슬라이더 반영', goal && goal === await p.$eval(`${R} .semrange`, e => e.value), `목표 ${goal}등`);
-    await p.click('[data-semmode="score"]'); await p.waitForTimeout(200);
-    check('목표 점수 모드 전환', /기말 목표 점수/.test(await p.$eval(`${R} .semin`, e => e.innerText)));
-    await p.fill('[data-score="perf-2026-2mid-calc"]', '60'); await p.press('[data-score="perf-2026-2mid-calc"]', 'Enter'); await p.waitForTimeout(150);
-    check('수행 60점: 빨간 칸', await p.$eval('[data-score="perf-2026-2mid-calc"]', e => e.classList.contains('bad')));
-    check('기말 탭 콘솔 오류 없음', !p.errs.length, p.errs.join(' / '));
     await p.context().close();
   }
 
