@@ -1671,7 +1671,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       if (!PAIR[fin.exam]) continue;
       const mid = docs.find(x => x.exam === PAIR[fin.exam] && x.subject === fin.subject); if (!mid) continue;
       const real = !!binsOf(fin); let M = null;
-      try { M = semModel(mid, real ? fin : null); } catch { M = null; }
+      try { M = _semModel(mid, real ? fin : null, { binsOf, pen: penOf(mid), cache: semCache, draws: 20000 }); } catch { M = null; }   // 전자칠판용은 뽑기 수를 늘려 몬테카를로 잡음(4000회면 ±0.7점)을 줄임
       if (!M) continue;
       const cuts = [0, 1, 2, 3].map(g => {
         const q = 1 - M.R[g] / M.N, v = M.sets.map(x => x.s[Math.min(x.s.length - 1, Math.max(0, Math.floor(q * x.s.length)))]);

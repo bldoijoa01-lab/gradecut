@@ -7,7 +7,7 @@
   "use strict";
 
   const PAIR = { "2026 2학기 기말": "2026 2학기 중간" };
-  const RHOS = [0.65, 0.8, 0.9], SHIFTS = [-8, 0, 8], SCALES = [0.75, 1, 1.25], DRAWS = 4000;
+  const RHOS = [0.65, 0.8, 0.9], SHIFTS = [-8, 0, 8], SCALES = [0.75, 1, 1.25], DRAWS0 = 4000;   // DRAWS0: 화면 기본 뽑기 수. 정밀한 값이 필요하면(전자칠판용 board.json) opts.draws로 늘림
 
   const wq = (v, w, q) => {
     const o = v.map((x, i) => [x, w[i]]).sort((a, b) => a[0] - b[0]);
@@ -215,6 +215,7 @@
   }
 
   function semModel(mid, fin, opts = {}) {
+    const DRAWS = opts.draws || DRAWS0;
     const binsFn = opts.binsOf || binsOfSimple;
     const pen = opts.pen || null;
     const cache = opts.cache || null;
@@ -230,7 +231,7 @@
     const fCols = hasFinUnc ? ["r05", "r50", "r95"] : ["r50"];
     const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (finRho ? ",fr" + finRho : "") +
       (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") +
-      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");
+      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");
     if (cache && key in cache) return cache[key];
 
     const N = parseFloat(mid.n) || 0, im = invOf(mid, "r50", binsFn), jf = fin ? invOf(fin, "r50", binsFn) : im;
@@ -498,7 +499,7 @@
   }
 
   return {
-    PAIR, RHOS, SHIFTS, SCALES, DRAWS,
+    PAIR, RHOS, SHIFTS, SCALES, DRAWS: DRAWS0,
     wq, wmed, wAt, rng, Phi, PhiInv, lfact, binomCdfs, strataPmf,
     achievableScores, snapScore, invOf, dxqAt,
     semP, semRank, semModel, semProbs, semRankForScore, sensOf, attrOf, avgRange
