@@ -1193,11 +1193,15 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   // ------------------------------------------------ 학기말 등급 예상 (중간 25 + 기말 25 + 수행 50)
   // 수행평가는 모두 같은 점수(만점)라고 보면 등수에 영향이 없으니, 학기말 등수 = 중간+기말 합계 등수.
   // 다른 학생들의 (중간, 기말) 점수 쌍을 가우스 코풀라로 뽑는다: 점수 분포는 각 시험의 분포 그래프 값,
-  // 두 시험의 관계(상관)는 몰라서 0.65·0.8·0.9 세 경우를 똑같이 섞는다.
+  // 두 시험의 관계(상관)는 몰라서 0.65·0.8·0.9 세 경우를 가운데 두 배(0.25·0.5·0.25)로 섞는다.
   // 기말 데이터가 없으면 기말 분포가 중간과 같은 모양이라고 가정하되, 기말이 더 쉽거나 어려울 수 있으니
-  // 전체가 -8~+8점 움직인 경우(SHIFTS)와, 점수가 평균을 중심으로 25% 더 모이거나 퍼진 경우(SCALES)를 똑같이 섞는다.
+  // 전체가 -8~+8점 움직인 경우(SHIFTS)와, 점수가 평균을 중심으로 25% 더 모이거나 퍼진 경우(SCALES)를 같은 비중(가운데 두 배)으로 섞는다.
   const PAIR = { "2026 2학기 기말": "2026 2학기 중간" };   // 기말 → 같은 학기 중간
   const RHOS = [0.65, 0.8, 0.9], SHIFTS = [-8, 0, 8], SCALES = [0.75, 1, 1.25], DRAWS = 4000;
+  // 가정(상관·난이도·퍼짐·중간 분포 경우)이 세 가지일 때는 가운데를 두 배로 쳐서 섞는다(0.25·0.5·0.25): 양 끝 경우는 가능성이 낮은 쪽이라서
+  const wq = (v, w, q) => { const o = v.map((x, i) => [x, w[i]]).sort((a, b) => a[0] - b[0]); let a = 0; for (const [x, wt] of o) { a += wt; if (a >= q) return x; } return o[o.length - 1][0]; };   // 비중 가중 분위수
+  const wmed = (v, w) => wq(v, w, 0.5);
+  const wAt = (len, i) => len === 3 ? [0.25, 0.5, 0.25][i] : 1 / len;
   const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const Phi = z => { const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
     const e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
@@ -1286,7 +1290,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       return { out, mean: sum / DRAWS };
     };
     const sets = [], calByK = {};
-    for (const rho of rhos) {
+    for (let ri = 0; ri < rhos.length; ri++) {
+      const rho = rhos[ri];
       const c = Math.sqrt(1 - rho * rho), Y = new Float64Array(DRAWS), PU = new Float64Array(DRAWS), Q = fd && fd.dxq ? new Float64Array(DRAWS) : null;
       for (let i = 0; i < DRAWS; i++) {
         const pu = Phi(rho * Z1[i] + c * Z3[i]);   // 기말에서의 위치(0=꼴찌, 1=1등)
@@ -1294,7 +1299,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         // 점수대별 난이도: dxq=[상위, 중위, 하위]에서의 난이도 차이를 기말 위치에 따라 이어서 씀 (dx와의 차이만 더함)
         if (Q) Q[i] = dxqAt(fd.dxq, 1 - pu) - fd.dx;
       }
-      for (const k of scales) {
+      for (let ki = 0; ki < scales.length; ki++) {
+        const k = scales[ki];
         let calDelta = 0;
         if (fd && fd.avg != null) {
           let loD = -25, hiD = 25;
@@ -1305,12 +1311,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
           calDelta = (loD + hiD) / 2;
         }
         if (!(k in calByK)) calByK[k] = shifts[shifts.length >> 1] + calDelta;
-        for (const dx0 of shifts) {
-          const dx = dx0 + calDelta, yArr = evalY(Y, PU, Q, dx, k).out;
-          for (const X of Xs) {
+        for (let di = 0; di < shifts.length; di++) {
+          const dx0 = shifts[di], dx = dx0 + calDelta, yArr = evalY(Y, PU, Q, dx, k).out;
+          for (let xi = 0; xi < Xs.length; xi++) {
+            const X = Xs[xi];
             const s = new Float64Array(DRAWS);
             for (let i = 0; i < DRAWS; i++) s[i] = X[i] + yArr[i] - (i < kpen ? sh : 0);
-            sets.push({ s: s.sort(), rho, dx, dx0, k });
+            sets.push({ s: s.sort(), rho, dx, dx0, k, w: wAt(rhos.length, ri) * wAt(scales.length, ki) * wAt(shifts.length, di) * wAt(Xs.length, xi) });
           }
         }
       }
@@ -1362,16 +1369,17 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     return lfCache[n];
   }
   // 혼합 이항분포(가정별 K ~ Bin(N-1, p))에서 학기말 등수(1+K)의 5%·50%·95% 분위수
-  function semRank(N, ps) {
-    const n = N - 1, cdf = new Float64Array(N);
-    for (const p of ps) {
-      if (p <= 0) { for (let k = 0; k < N; k++) cdf[k] += 1 / ps.length; continue; }
-      if (p >= 1) { cdf[n] += 1 / ps.length; continue; }
+  function semRank(N, ps, ws = null) {
+    const n = N - 1, cdf = new Float64Array(N), tw = ws ? ws.reduce((a, b) => a + b, 0) : ps.length;
+    for (let pi = 0; pi < ps.length; pi++) {
+      const p = ps[pi], wt = (ws ? ws[pi] : 1) / tw;   // 경우마다 비중
+      if (p <= 0) { for (let k = 0; k < N; k++) cdf[k] += wt; continue; }
+      if (p >= 1) { cdf[n] += wt; continue; }
       const lp0 = lfact(n), lq = Math.log(p), l1q = Math.log1p(-p);
       let s = 0;
       for (let k = 0; k < N; k++) {
         s += Math.exp(lp0 - lfact(k) - lfact(n - k) + k * lq + (n - k) * l1q);
-        cdf[k] += Math.min(1, s) / ps.length;
+        cdf[k] += Math.min(1, s) * wt;
       }
     }
     const qAt = q => { for (let k = 0; k < N; k++) if (cdf[k] >= q) return k + 1; return N; };
@@ -1379,13 +1387,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   }
   // 합계 s점일 때 학기말 1~5등급 확률: 나보다 높은 사람 수 ~ 이항(N-1, p), 등수 ≤ R_g 이면 g등급 이내
   function semProbs(M, s, sets = M.sets) {
-    const out = [0, 0, 0, 0, 0];
-    for (const { s: set } of sets) {
-      const p = semP(set, s), cums = binomCdfs(M.R, M.N - 1, p);
+    const out = [0, 0, 0, 0, 0], tw = sets.reduce((a, x) => a + (x.w ?? 1), 0);
+    for (const { s: set, w } of sets) {
+      const p = semP(set, s), cums = binomCdfs(M.R, M.N - 1, p), wt = (w ?? 1) / tw;
       let prev = 0;
       for (let g = 0; g < 5; g++) {
         const cum = g < 4 ? cums[g] : 1;
-        out[g] += (cum - prev) / sets.length; prev = cum;
+        out[g] += (cum - prev) * wt; prev = cum;
       }
     }
     return out;
@@ -1399,7 +1407,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const M = semModel(mid, fin), m = parse(mid.my), p = badNum(pstr, 0, 50) ? null : parse(pstr);
     if (!M || !m) return null;
     const perf = p ? p.n : 50, tot = m.n + fx + 4 * (perf - 50);
-    const rk = semRank(M.N, M.sets.map(x => semP(x.s, tot)));
+    const rk = semRank(M.N, M.sets.map(x => semP(x.s, tot)), M.sets.map(x => x.w));
     return { gp: semProbs(M, tot), raw: perf + (m.n + fx) / 4, perf, m, rk, N: M.N, sens: sensOf(M.sets.map(x => semProbs(M, tot, [x])[0])) };
   }
   // 과목마다 한마디: 목표를 바꿔도 안 바뀌게, 기말도 중간 등수 그대로라고 본 확률로 정함 (기말 점수가 있으면 그 점수로)
@@ -1873,8 +1881,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       if (!M) continue;
       const cuts = [0, 1, 2, 3].map(g => {
         const q = 1 - M.R[g] / M.N, v = M.sets.map(x => x.s[Math.min(x.s.length - 1, Math.max(0, Math.floor(q * x.s.length)))]);
-        const sum = r1(med(v)), lo = r1(Math.min(...v)), hi = r1(Math.max(...v));
-        const safe = Math.ceil(hi), edge = Math.floor(lo);   // 안정권: 어느 경우에서도 넘는 선 / 경계: 이보다 낮으면 어려움
+        const sum = r1(wmed(v, M.sets.map(x => x.w))), W = M.sets.map(x => x.w), lo = r1(wq(v, W, 0.05)), hi = r1(wq(v, W, 0.95));
+        const safe = Math.ceil(hi), edge = Math.floor(lo);   // 안정권: 가정 가능성의 95%에서 넘는 선(가장 극단 경우는 빼고) / 경계: 이보다 낮으면 어려움
         return { grade: g + 1, rank: M.R[g], sum, sum_lo: lo, sum_hi: hi, safe, edge, raw: r1(50 + sum / 4), text: `${g + 1}등급 · 합 ${safe}점 이상 안정권 · ${edge}~${safe}점 경계`, text_short: `합 ${Math.round(sum)}점 이상` };
       });
       out.push({ id: fin.id, subject: fin.subject, exam: fin.exam, credits: fin.cr || null, n: M.N, finished: examOver(fin),
