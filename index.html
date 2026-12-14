@@ -398,6 +398,11 @@ h1 span{color:var(--omr)}
 .qg-r.idle{color:var(--muted);font-size:.78rem}
 .qg-r small{color:var(--muted)}
 .fh-ref{margin:6px 0 2px;font-size:.74rem;color:var(--muted);word-break:keep-all}
+.fh-trust{margin:8px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.74rem;color:var(--muted);word-break:keep-all}
+.tbadge{display:inline-block;padding:2px 7px;border-radius:999px;font-weight:700;font-size:.7rem;white-space:nowrap}
+.tbadge.high{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--surface))}
+.tbadge.mid{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,var(--surface))}
+.tbadge.low{color:var(--muted);background:color-mix(in srgb,var(--muted) 14%,var(--surface))}
 .fh1{border-color:var(--me)}
 .fh2{border-color:var(--omr)}
 .fh .lab{font-size:.78rem;font-weight:700}
@@ -1491,6 +1496,17 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   }
   const pctOf = (r, N) => { const v = r / N * 100; return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + "%"; };
   // 기말 결과 한눈에: 이번 기말 등수 · 학기말 등수를 크게
+  function finTrust(fin, mid) {
+    if (binsOf(fin)) return { cls: "high", label: "신뢰도 높음", desc: "기말 실제 컷 반영 · 확률 오차 약 ±3%p" };
+    const hasAvg = !!(fin.diff && fin.diff.avg != null), hasPerf = !!fin.perfect;
+    if (hasAvg || hasPerf) {
+      const desc = hasAvg && hasPerf ? "기말 평균·만점자 반영 · 경계 구간 ±5~8%p 오차 가능"
+        : hasPerf ? "기말 만점자 수 반영 · 2~4등급 구간은 추정(±5~10%p)"
+        : "기말 평균 반영 · 분포 추정(±5~8%p)";
+      return { cls: "mid", label: "신뢰도 보통", desc };
+    }
+    return { cls: "low", label: "참고용", desc: fin.diff ? "시험지 비교 어림 · 실제 컷 나오면 ±10%p 이상 바뀔 수 있어요" : "기말 정보 없음 · 중간 분포로만 어림한 참고값이에요" };
+  }
   function finHero(fin) {
     const f = parse(fin.my); if (!f) return "";
     const midExam = PAIR[fin.exam]; if (!midExam) return "";
@@ -1506,7 +1522,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${Math.abs(fr.fd.dx)}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
     const rk = [fr ? fr.tie ? `이번 기말 1등 (100점 ${fr.tie}명 동석차) · ${fr.N}명 중 상위 ${pctOf(fr.tie, fr.N)}` : `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등${fr.lo !== fr.hi ? ` (${fr.real ? "동석차 " : "범위 "}${rng(fr.lo, fr.hi)})` : ""} · ${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
     const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: true });
+    const tr = finTrust(fin, mid);
     return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>
+      <p class="fh-trust"><span class="tbadge ${tr.cls}">${tr.label}</span><span>${tr.desc}</span></p>
       <p class="fh-ref">참고용 · ${rk}</p>
       <details class="sem-how"><summary>계산 근거·방법 보기</summary>${why ? `<p class="fh-note">${why}</p>` : ""}<p class="fh-note">${how}</p></details></div>`;
   }
