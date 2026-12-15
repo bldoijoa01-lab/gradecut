@@ -293,9 +293,10 @@
       const t = (q - AD[j - 1][0]) / (AD[j][0] - AD[j - 1][0] || 1);
       return AD[j - 1][1] + t * (AD[j][1] - AD[j - 1][1]);
     };
+    const anchorDeltas = (dx, k) => anch ? anch.map(([qa, sc]) => [qa, sc - Math.max(0, Math.min(100, mu + k * (jfs[0](qa) - mu) + dx + (fd.dxq ? dxqAt(fd.dxq, 1 - qa) - fd.dx : 0)))]) : null;
     const evalY = (Y, PU, Q, dx, k) => {
       const out = new Float64Array(DRAWS); let sum = 0;
-      const AD = anch ? anch.map(([qa, sc]) => [qa, sc - Math.max(0, Math.min(100, mu + k * (jfs[0](qa) - mu) + dx + (fd.dxq ? dxqAt(fd.dxq, 1 - qa) - fd.dx : 0)))]) : null;
+      const AD = anchorDeltas(dx, k);
       for (let i = 0; i < DRAWS; i++) {
         let y = Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0) + (AD ? anchorShift(AD, PU[i]) : 0)));
         if (fp > 0) y = PU[i] >= cutP ? 100 : Math.min(99.5, y);
@@ -389,9 +390,12 @@
     };
     const finScore = (rr, dx = calDxc(k0), k = k0) => {
       if (fp > 0 && rr <= fp) return 100;
-      const baseQ = jf(Math.max(0, Math.min(1, 1 - (rr - 0.5) / N)));
-      const qAdj = fd && fd.dxq ? dxqAt(fd.dxq, Math.max(0, Math.min(1, rr / N))) - fd.dx : 0;
-      const y = Math.max(0, Math.min(100, mu + k * (baseQ - mu) + dx + qAdj));
+      const q = Math.max(0, Math.min(1, 1 - (rr - 0.5) / N));
+      const baseQ = jf(q);
+      const qAdj = fd && fd.dxq ? dxqAt(fd.dxq, 1 - q) - fd.dx : 0;
+      const AD = anchorDeltas(dx, k);
+      const aAdj = AD ? anchorShift(AD, q) : 0;
+      const y = Math.max(0, Math.min(100, mu + k * (baseQ - mu) + dx + qAdj + aAdj));
       return fp > 0 ? Math.min(99.5, y) : y;
     };
     const finRank = (x, dx = calDxc(k0), k = k0) => {
