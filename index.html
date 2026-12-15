@@ -1285,7 +1285,20 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const N = parseFloat(mid.n) || 0; if (!N) return null;
     const fd = fin.diff || { dx: 0, w: 8, k: 1 }, mu = parseFloat(mid.avg) || 55;
     // 기말 x점 = 중간 눈금으로 환산하면 mu + (x − dx − mu)/k 점 (기말이 dx점 쉬우면 같은 점수의 값이 낮아짐)
-    const x = parse(fin.my).n, at = (d0, k0 = fd.k) => simAt(mid, Math.max(0, Math.min(100, mu + (x - d0 - mu) / k0)));
+    const x = parse(fin.my).n, at = (d0, k0 = fd.k, xx = x) => simAt(mid, Math.max(0, Math.min(100, mu + (xx - d0 - mu) / k0)));
+    // 정확히 아는 점수-석차(diff.anchors): 그 점수는 그 석차 그대로, 사이는 '모델 등수 대비 실제 등수' 비율을 점수에 따라 이어서 보정
+    const anc = Array.isArray(fd.anchors) && fd.anchors.length ? fd.anchors.slice().sort((p, q) => p[0] - q[0]) : null;
+    const hit = anc && anc.find(([sc]) => Math.abs(sc - x) < 0.05);
+    if (hit && !(fin.perfect && x >= 99.95)) return { mc: hit[1], lo: hit[1], hi: hit[1], N, real: false, anchor: true, fd: fin.diff || null };
+    const midAt = xx => { const q0 = at(fd.dx, fd.k, xx); if (!q0) return null; const q1 = fd.dxq ? at(dxqAt(fd.dxq, Math.max(0, Math.min(1, q0.mid / N))), fd.k, xx) : q0; return q1 ? q1.mid : null; };
+    const ratio = (() => {
+      if (!anc) return 1;
+      const lg = anc.map(([sc, rk]) => { const m = midAt(sc); return [sc, m ? Math.log(Math.max(1, rk) / Math.max(1, m)) : 0]; });
+      if (x <= lg[0][0]) return Math.exp(lg[0][1]);
+      if (x >= lg[lg.length - 1][0]) return Math.exp(lg[lg.length - 1][1]);
+      let j = 1; while (lg[j][0] < x) j++;
+      return Math.exp(lg[j - 1][1] + (x - lg[j - 1][0]) / (lg[j][0] - lg[j - 1][0]) * (lg[j][1] - lg[j - 1][1]));
+    })();
     if (fin.perfect && x >= 99.95) return { mc: 1, lo: 1, hi: 1, N, real: false, tie: fin.perfect, fd: fin.diff || null };   // 만점자 수를 아는 경우: 100점이면 공동 1등
     const c0 = at(fd.dx, fd.k); if (!c0) return null;
     const dxEff = fd.dxq ? dxqAt(fd.dxq, Math.max(0, Math.min(1, c0.mid / N))) : fd.dx;
@@ -1295,8 +1308,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     for (const d0 of ds) for (const k0 of ks) { const v = at(d0, k0); if (v) all.push(v.mid); }
     if (!all.length) return null;
     // 만점자 수를 아는 경우: 만점이 아니면 그 사람들보다 뒤라서 등수가 (만점자 수 + 1)등보다 앞설 수 없음
-    const floor = fin.perfect && x < 99.95 ? parseInt(fin.perfect) + 1 : 1;
-    const r = v => Math.max(floor, Math.min(N, v));
+    // anchors: 내 점수보다 높은 점수의 anchor 석차보다는 뒤여야 함 (석차 + 1등 이상)
+    const floor = Math.max(fin.perfect && x < 99.95 ? parseInt(fin.perfect) + 1 : 1, ...(anc ? anc.filter(([sc]) => sc > x + 0.05).map(([, rk]) => rk + 1) : [1]));
+    const r = v => Math.max(floor, Math.min(N, v * ratio));
     const lo = r(Math.min(...all)), hi = Math.max(lo, r(Math.max(...all)));
     let mc = r(c.mid); if (floor > 1 && mc <= floor) mc = Math.round((lo + hi) / 2);   // 바닥에 걸려 있으면 범위 가운데로
     return { mc, lo, hi, N, real: false, fd: fin.diff || null };
@@ -1329,7 +1343,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const rng = (lo, hi) => lo === hi ? `${lo}등` : `${lo}~${hi}등`;
     if (!sg) return `<div class="finhero">${ins}<p class="sem-f">${parse(midv.my) ? "중간 분포 정보가 없어서 학기말 확률을 계산할 수 없어요." : "중간 점수를 넣으면 학기말 1등급 확률이 나와요."}</p></div>`;
     const why = !fr ? "" : fr.real ? "기말 컷·석차 정보로 계산했어요." : fr.fd ? `시험지를 비교해 기말이 중간보다 약 ${Math.abs(fr.fd.dx)}점 ${fr.fd.dx >= 0 ? "쉽다" : "어렵다"}고 보고 어림한 값이에요 (${esc(fr.fd.why)}). 컷이 올라오면 실제 값으로 바뀌어요.` : "기말 컷이 아직 없어서 중간 점수 분포로 어림한 값이에요(난이도 ±8점 반영). 컷이 올라오면 실제 값으로 바뀌어요.";
-    const rk = [fr ? fr.tie ? `이번 기말 1등 (100점 ${fr.tie}명 동석차) · ${fr.N}명 중 상위 ${pctOf(fr.tie, fr.N)}` : `이번 기말 ${fr.real ? "" : "약 "}${fr.mc}등${fr.lo !== fr.hi ? ` (${fr.real ? "동석차 " : "범위 "}${rng(fr.lo, fr.hi)})` : ""} · ${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
+    const rk = [fr ? fr.tie ? `이번 기말 1등 (100점 ${fr.tie}명 동석차) · ${fr.N}명 중 상위 ${pctOf(fr.tie, fr.N)}` : `이번 기말 ${fr.real || fr.anchor ? "" : "약 "}${fr.mc}등${fr.lo !== fr.hi ? ` (${fr.real ? "동석차 " : "범위 "}${rng(fr.lo, fr.hi)})` : ""} · ${fr.N}명 중 상위 ${pctOf(fr.mc, fr.N)}` : "", `학기말 약 ${sg.rk.mid}등 (${rng(sg.rk.lo, sg.rk.hi)})`].filter(Boolean).join(" · ");
     const how = semNote(binsOf(fin) ? fin : null, { ...midv, hideNeeds: true });
     const tr = finTrust(fin, mid);
     return `<div class="finhero">${ins}<div class="sp">${gpBlock(sg.gp, mid.id)}</div><p class="sp-cmt">${semComment(sg.gp, true, true)}</p>

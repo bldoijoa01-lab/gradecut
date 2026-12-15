@@ -230,7 +230,7 @@
     const mCols = hasMidUnc ? ["r05", "r50", "r95"] : ["r50"];
     const fCols = hasFinUnc ? ["r05", "r50", "r95"] : ["r50"];
     const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (finRho ? ",fr" + finRho : "") +
-      (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}` : "") +
+      (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}${fd.anchors ? ",A" + JSON.stringify(fd.anchors) : ""}` : "") +
       (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");
     if (cache && key in cache) return cache[key];
 
@@ -283,10 +283,21 @@
     }
 
     const cutP = fp > 0 ? 1 - fp / N : 2;
+    // 정확히 아는 점수-석차(anchors: [[점수, 석차], ...])에 맞추기: 그 점수의 기말 위치(1 - (석차-0.5)/N)에서 모델 점수가 실제 점수가 되도록
+    // 위치에 따라 이어지는 보정값을 더함 (맨 위 anchor보다 위는 같은 보정, 맨 아래 anchor 아래로는 0.3 폭에 걸쳐 0으로 줄임)
+    const anch = fd && Array.isArray(fd.anchors) && fd.anchors.length && !fin ? fd.anchors.map(([sc, rk]) => [1 - (rk - 0.5) / N, sc]).sort((a, b) => a[0] - b[0]) : null;
+    const anchorShift = (AD, q) => {
+      if (q >= AD[AD.length - 1][0]) return AD[AD.length - 1][1];
+      if (q < AD[0][0]) return AD[0][1] * Math.max(0, Math.min(1, (q - (AD[0][0] - 0.3)) / 0.3));
+      let j = 1; while (AD[j][0] < q) j++;
+      const t = (q - AD[j - 1][0]) / (AD[j][0] - AD[j - 1][0] || 1);
+      return AD[j - 1][1] + t * (AD[j][1] - AD[j - 1][1]);
+    };
     const evalY = (Y, PU, Q, dx, k) => {
       const out = new Float64Array(DRAWS); let sum = 0;
+      const AD = anch ? anch.map(([qa, sc]) => [qa, sc - Math.max(0, Math.min(100, mu + k * (jfs[0](qa) - mu) + dx + (fd.dxq ? dxqAt(fd.dxq, 1 - qa) - fd.dx : 0)))]) : null;
       for (let i = 0; i < DRAWS; i++) {
-        let y = Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0)));
+        let y = Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0) + (AD ? anchorShift(AD, PU[i]) : 0)));
         if (fp > 0) y = PU[i] >= cutP ? 100 : Math.min(99.5, y);
         if (achFin && !fin) y = snapScore(y, achFin);
         out[i] = y; sum += y;
