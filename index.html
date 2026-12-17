@@ -66,6 +66,24 @@ h1 span{color:var(--omr)}
 .ss-tbl td.gd.g1 b,.ss-tbl td.gd.g2 b{color:var(--omr)}
 .ss-tbl td small{color:var(--muted);font-family:var(--sans)}
 .ss-miss{margin:0;font-size:.78rem;color:var(--muted)}
+.board{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.board h2{margin:0;font-size:1rem}.board .ss-h small{display:block;color:var(--muted);font-size:.74rem;margin-top:2px}
+.brow{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--rule)}
+.brow:first-of-type{border-top:0;padding-top:0}
+.bh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.bh b{font-size:.95rem}.bh small{color:var(--muted);font-size:.72rem}
+.bbar{position:relative;height:26px;border-radius:8px;overflow:visible;background:var(--rule)}
+.bbar>i{position:absolute;top:0;bottom:0}.bbar>i:first-child{border-radius:8px 0 0 8px}
+.bbar>i.edge{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.bbar>i.bmine{width:0;background:none;top:-5px;bottom:-5px}
+.bmine::before{content:"";position:absolute;left:-1.5px;top:0;bottom:0;width:3px;background:var(--me);border-radius:2px;box-shadow:0 0 0 2px var(--surface)}
+.bmine b{position:absolute;left:50%;top:-17px;transform:translateX(-50%);font:600 .68rem var(--mono);color:var(--me);white-space:nowrap}
+.bscale{display:flex;justify-content:space-between;font:.66rem var(--mono);color:var(--muted)}
+.bleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem}
+.bl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.bl.g1 i{background:var(--g1)}.bl.g2 i{background:var(--g2)}.bl.g3 i{background:var(--g3)}.bl.g4 i{background:var(--g4)}
+.bl small{color:var(--muted);font-size:.7rem}
+.bnow{font-size:.8rem;font-weight:700;color:var(--me)}
+.chip.semtab{margin-right:2px}
 .sum-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 .sum-avg small{display:block;font-size:.72rem;color:var(--muted);letter-spacing:.05em}
 .sum-avg b{font-family:var(--mono);font-size:2.4rem;line-height:1.05;font-weight:600;color:var(--omr);font-variant-numeric:tabular-nums}
@@ -665,6 +683,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   document.body.classList.add("intro");
   setTimeout(() => document.body.classList.remove("intro"), 2800);
   const LKEY = "gradecut-my-scores";
+  const SEM = "학기말";
   let docs = [], current = null, scores = {}, renderWaiting = false, sel = null, picking = false, reportUrl = "", lastSum = null;
   // 과목별 NEW: 지난 방문 시각보다 나중에 컷이 바뀐 과목 (처음 방문이면 표시 안 함)
   const VKEY = "gradecut-last-visit";
@@ -967,17 +986,63 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       <div class="sum-grid">${tiles}</div>`;
   }
 
+  // 학기말 탭: 전자칠판처럼 과목마다 '중간+기말 합계'가 몇 점이면 몇 등급인지 색 막대로 (수행 만점 가정). 인공지능 기초처럼 원점수 컷만 있는 과목은 원점수 막대.
+  function boardBars(fin) {
+    const real = !!binsOf(fin); let M = null;
+    const mid = docs.find(x => x.exam === PAIR[fin.exam] && x.subject === fin.subject); if (!mid) return null;
+    try { M = semModel(mid, real ? fin : null); } catch { M = null; }
+    if (!M) return null;
+    const r1 = x => Math.round(x * 10) / 10, W = M.sets.map(x => x.w);
+    const cuts = [0, 1, 2, 3].map(g => {
+      const q = 1 - M.R[g] / M.N, v = M.sets.map(x => x.s[Math.min(x.s.length - 1, Math.max(0, Math.floor(q * x.s.length)))]);
+      return { sum: r1(wmed(v, W)), edge: Math.floor(r1(wq(v, W, 0.05))), safe: Math.ceil(r1(wq(v, W, 0.95))) };
+    });
+    const m = parse(myScore(mid.id)), f = parse(myScore(fin.id)), pr = rawOf(perfKey(mid)), p = badNum(pr, 0, 50) ? null : parse(pr);
+    const mine = m && f ? m.n + f.n + 4 * ((p ? p.n : 50) - 50) : null;
+    return { name: fin.alias || fin.subject, cr: fin.cr, cuts, lo: Math.max(0, Math.floor((cuts[3].edge - 10) / 10) * 10), hi: 200, unit: "합", mine, real, unitFull: "중간+기말 합계 (200점 만점)" };
+  }
+  function boardBarsRaw(fin) {
+    const c = [0, 1, 2, 3].map(i => parse((fin.c || [])[i]));
+    if (c.some(x => !x)) return null;
+    const cuts = c.map(x => ({ sum: x.n, edge: x.n, safe: x.n }));
+    return { name: fin.alias || fin.subject, cr: fin.cr, cuts, lo: Math.max(0, Math.floor((cuts[3].edge - 10) / 10) * 10), hi: 100, unit: "원점수", mine: null, real: false, rough: true, unitFull: "학기말 최종 원점수 (100점 만점)" };
+  }
+  function semBoardHtml(rows) {
+    const items = rows.map(d => d.semraw ? boardBarsRaw(d) : boardBars(d)).filter(Boolean);
+    const bad = rows.filter((d, i) => !(d.semraw ? boardBarsRaw(d) : boardBars(d))).map(d => d.alias || d.subject);
+    if (!items.length) return `<div class="board"><p class="ss-miss">아직 계산할 수 있는 과목이 없어요.</p></div>`;
+    const barOf = b => {
+      const { lo, hi, cuts } = b, pc = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+      let cur = lo; const pts = [];
+      for (let g = 3; g >= 0; g--) { const e = Math.max(cur, Math.min(hi, cuts[g].edge)), sf = Math.max(e, Math.min(hi, cuts[g].safe)); pts.push([e, sf, g + 1]); cur = sf; }
+      const segs = []; let at = lo;
+      pts.forEach(([e, sf, g]) => {   // g등급의 경계 구간 [e, sf]: 아래 등급(g+1) 색에서 g등급 색으로 번짐
+        if (e > at) segs.push([at, e, `var(--g${g + 1})`]);
+        if (sf > e) segs.push([e, sf, `linear-gradient(90deg,var(--g${g + 1}),var(--g${g}))`, "edge"]);
+        at = sf;
+      });
+      if (hi > at) segs.push([at, hi, "var(--g1)"]);
+      const mine = b.mine != null ? `<i class="bmine" style="left:${pc(b.mine)}%"><b>${esc(num(Math.round(b.mine * 10) / 10))}</b></i>` : "";
+      const mg = b.mine == null ? "" : (() => { const g = b.cuts.findIndex(c => b.mine >= c.sum) + 1, k = g || 5, c = g ? b.cuts[g - 1] : null; return `<span class="bnow g${k}">내 ${esc(num(Math.round(b.mine * 10) / 10))}점 → ${k}등급${c ? (b.mine >= c.safe ? " 안정권" : b.mine >= c.edge ? " 경계" : "") : ""}</span>`; })();
+      const legend = [0, 1, 2, 3].map(g => { const c = cuts[g];
+        return `<span class="bl g${g + 1}"><i></i><b>${g + 1}등급</b> ${b.rough ? `${esc(num(c.sum))}↑` : `${c.safe}↑ <small>경계 ${c.edge}~${c.safe}</small>`}</span>`; }).join("");
+      return `<div class="brow"><div class="bh"><b>${esc(b.name)}</b><small>${b.cr ? b.cr + "학점 · " : ""}${b.rough ? "원점수 · 선생님 전언(대략)" : b.real ? "실제 컷 반영" : "추정"}</small></div>
+        <div class="bbar" role="img" aria-label="${esc(b.name)} 등급컷 막대">${segs.map(([a, z, bg, ed]) => `<i class="${ed || ""}" style="left:${pc(a)}%;width:${pc(z) - pc(a)}%;background:${bg}"></i>`).join("")}${mine}</div>
+        <div class="bscale"><span>${lo}</span><span>${hi}</span></div>
+        <div class="bleg">${legend}</div>${mg}</div>`;
+    };
+    const bars = items.map(barOf).join("");
+    return `<div class="board"><div class="ss-h"><div><h2>학기말 등급 막대</h2><small>점수가 막대의 어느 색에 들어가는지로 학기말 등급을 봐요 · 수행 만점 가정 · 섞인 색 구간은 경계(애매한 구간)</small></div></div>
+      ${bars}${bad.length ? `<p class="ss-miss">아직 못 그린 과목: ${bad.map(esc).join(" · ")}</p>` : ""}
+      <p class="ss-miss">합계 막대는 내 수행이 만점일 때 기준이에요(수행 1점 = 합계 4점). 막대 위 파란 표시가 내 중간+기말 합계예요.</p></div>`;
+  }
+
   // 학기말 한눈에: 과목마다 중간·기말·수행으로 학기말 최종 원점수(수행+(중간+기말)/4)와 예상 등급을 모아서 보여 줌
   function semSummaryHtml(rows) {
     const out = [], miss = [];
     for (const d of rows) {
       const f = parse(d.my), name = d.alias || d.subject;
-      if (d.semraw) {   // 학기말 최종 원점수를 바로 넣는 과목 (수행 비중이 달라 중간+기말 계산식을 쓰지 않음)
-        if (!f) { miss.push(name + " (학기말 원점수)"); continue; }
-        const g = gradeInfo(d);
-        out.push({ d, name, raw: f.n, mid: null, fin: null, perf: null, g: g ? g.n : null, below: !!g?.below, dist: g ? gradeDist(d, g, f) : null, gp: null });
-        continue;
-      }
+      if (d.semraw) continue;   // 학기말 원점수 컷만 보여 주는 과목은 막대 화면에만 나옴
       const mid = docs.find(x => x.exam === PAIR[d.exam] && x.subject === d.subject);
       if (!mid) continue;
       const m = parse(myScore(mid.id));
@@ -1004,7 +1069,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         <div class="sum-avg"><small>예상 평균 등급${wOK ? " · 학점 가중" : ""}</small><b><i>${avg}</i><span>${graded.length}과목${arTxt ? ` · 90% 범위 ${arTxt}` : ""}</span></b></div></div>
       ${out.length ? `<div class="ss-wrap"><table class="ss-tbl"><thead><tr><th>과목</th><th>중간</th><th>기말</th><th>수행</th><th>학기말 점수</th><th>예상 등급</th></tr></thead><tbody>${body}</tbody></table></div>` : ""}
       ${miss.length ? `<p class="ss-miss">점수를 더 넣으면 들어와요: ${miss.map(esc).join(" · ")}</p>` : ""}
-      <p class="ss-miss">수행 옆 *는 수행을 안 넣어 만점(50점)으로 계산했다는 뜻이에요. 예상 등급 옆 %는 그 등급일 확률이에요. 인공지능 기초처럼 학기말 원점수를 바로 넣는 과목은 점수 칸에 학기말 원점수를 넣어 주세요.</p>`;
+      <p class="ss-miss">수행 옆 *는 수행을 안 넣어 만점(50점)으로 계산했다는 뜻이에요. 예상 등급 옆 %는 그 등급일 확률이에요.</p>`;
   }
 
   function badge(d) {
@@ -1452,15 +1517,17 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (document.activeElement?.classList.contains("myin")) { renderWaiting = true; return; }
     renderWaiting = false;
     const list = exams();
-    if (!current || !list.includes(current)) current = list.find(e => PAIR[e]) || list[0] || null;   // 처음 열면 기말(열려 있으면)부터
-    $("chips").innerHTML = list.map(e =>
+    if (!current || (current !== SEM && !list.includes(current))) current = list.find(e => PAIR[e]) || list[0] || null;
+    const isSem = current === SEM, finEx = list.find(e => PAIR[e]) || null, ex = isSem ? finEx : current;
+    if (isSem && !finEx) current = list[0] || null;   // 처음 열면 기말(열려 있으면)부터
+    $("chips").innerHTML = (finEx ? [SEM] : []).concat(list).map(e => e === SEM ? `<button class="chip fin semtab" type="button" data-exam="${SEM}" aria-pressed="${isSem}">${SEM}<em class="open">한눈에</em></button>` :
       `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("");
     const finOpen = list.find(e => PAIR[e]);
     let promoClosed = false; try { promoClosed = localStorage.getItem("gradecut-promo-fin-closed") === "1"; } catch {}
-    $("promo").hidden = !finOpen || current === finOpen || promoClosed;
+    $("promo").hidden = !finOpen || current === finOpen || isSem || promoClosed;
     $("picker").hidden = false;
-    if (!current) { $("examTitle").textContent = "아직 등급컷이 없어요"; $("rows").innerHTML = ""; return; }
-    const examDocs = docs.filter(d => d.exam === current);
+    if (!ex) { $("examTitle").textContent = "아직 등급컷이 없어요"; $("rows").innerHTML = ""; return; }
+    const examDocs = docs.filter(d => d.exam === ex);
     const electives = examDocs.filter(d => !d.common).sort((a, b) => a.subject.localeCompare(b.subject, "ko"));
     const showPick = picking || !sel;
     const chosen = sel || [];
@@ -1473,8 +1540,16 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       .sort((a, b) => (b.common ? 1 : 0) - (a.common ? 1 : 0) || a.subject.localeCompare(b.subject, "ko"))
       .map(d => viewOf({ ...d, my: d.semraw ? "" : myScore(d.id), g: scores[d.id]?.g || "" }));
     const sum = summaryHtml(rows);
-    const ss = PAIR[current] ? semSummaryHtml(rows) : "";
+    const ss = PAIR[ex] ? semSummaryHtml(rows) : "";
     $("semsum").innerHTML = ss; $("semsum").hidden = !ss;
+    if (isSem) {
+      $("semsum").innerHTML = semBoardHtml(rows) + ss; $("semsum").hidden = false;
+      $("summary").innerHTML = ""; $("summary").hidden = true;
+      $("examTitle").textContent = "학기말 예상 등급컷";
+      $("count").textContent = rows.length + "과목";
+      $("rows").innerHTML = "";
+      return;
+    }
     $("summary").innerHTML = sum;
     $("summary").hidden = !sum;
     $("examTitle").textContent = current;
