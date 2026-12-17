@@ -1814,6 +1814,14 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const out = [];
     for (const fin of docs) {
       if (!PAIR[fin.exam]) continue;
+      if (fin.sem) {   // 수행 70% + 지필 30% 과목(인공지능 기초): 선생님 학기말 원점수 컷을 평균으로 보정한 값 (안정=선생님 컷, 경계 시작=평균에 맞춘 컷)
+        const N = parseFloat(fin.n) || 0, QS = [0.10, 0.34, 0.66, 0.90];
+        out.push({ id: fin.id, subject: fin.subject, exam: fin.exam, credits: fin.cr || null, n: N || null, finished: examOver(fin), basis: "teacher_adjusted", unit: "raw", diff: null, perfect: null,
+          cuts: [0, 1, 2, 3].map(g => { const t = fin.sem.teacher[g], f = fin.sem.fit[g], c = fin.sem.c[g], safe = Math.max(t, f), edge = Math.min(t, f);
+            return { grade: g + 1, rank: N ? Math.floor(QS[g] * N + 0.5) : null, raw: c, raw_lo: edge, raw_hi: safe, safe_raw: safe, edge_raw: edge,
+              text: `${g + 1}등급 · 학기말 ${safe}점 이상 안정권 · ${edge}~${safe}점 경계`, text_short: `학기말 ${Math.round(c)}점 이상` }; }) });
+        continue;
+      }
       const mid = docs.find(x => x.exam === PAIR[fin.exam] && x.subject === fin.subject); if (!mid) continue;
       const real = !!binsOf(fin); let M = null;
       try { M = _semModel(mid, real ? fin : null, { binsOf, pen: penOf(mid), cache: semCache, draws: 20000 }); } catch { M = null; }   // 전자칠판용은 뽑기 수를 늘려 몬테카를로 잡음(4000회면 ±0.7점)을 줄임
@@ -1822,13 +1830,15 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         const q = 1 - M.R[g] / M.N, v = M.sets.map(x => x.s[Math.min(x.s.length - 1, Math.max(0, Math.floor(q * x.s.length)))]);
         const sum = r1(wmed(v, M.sets.map(x => x.w))), W = M.sets.map(x => x.w), lo = r1(wq(v, W, 0.05)), hi = r1(wq(v, W, 0.95));
         const safe = Math.ceil(hi), edge = Math.floor(lo);   // 안정권: 가정 가능성의 95%에서 넘는 선(가장 극단 경우는 빼고) / 경계: 이보다 낮으면 어려움
-        return { grade: g + 1, rank: M.R[g], sum, sum_lo: lo, sum_hi: hi, safe, edge, raw: r1(50 + sum / 4), text: `${g + 1}등급 · 합 ${safe}점 이상 안정권 · ${edge}~${safe}점 경계`, text_short: `합 ${Math.round(sum)}점 이상` };
+        return { grade: g + 1, rank: M.R[g], sum, sum_lo: lo, sum_hi: hi, safe, edge, raw: r1(50 + sum / 4), raw_lo: r1(50 + lo / 4), raw_hi: r1(50 + hi / 4), safe_raw: r1(50 + safe / 4), edge_raw: r1(50 + edge / 4),
+          text: `${g + 1}등급 · 학기말 ${r1(50 + safe / 4)}점 이상 안정권 · ${r1(50 + edge / 4)}~${r1(50 + safe / 4)}점 경계`, text_short: `학기말 ${Math.round(50 + sum / 4)}점 이상`,
+          text_sum: `${g + 1}등급 · 합 ${safe}점 이상 안정권 · ${edge}~${safe}점 경계`, text_short_sum: `합 ${Math.round(sum)}점 이상` };
       });
       out.push({ id: fin.id, subject: fin.subject, exam: fin.exam, credits: fin.cr || null, n: M.N, finished: examOver(fin),
         basis: real ? "actual" : "estimated", diff: real ? null : (mid.fdiff ? { dx: mid.fdiff.dx, w: mid.fdiff.w, why: mid.fdiff.why } : null),
         perfect: fin.perfect || null, cuts });
     }
-    return { generated: new Date().toISOString(), assumption: "내 수행은 만점(50점), 다른 학생 수행도 모두 만점이라고 본 가장 빡빡한 기준. 합계는 중간(100점)+기말(100점)=200점 만점. raw는 학기말 원점수(50+합/4).", subjects: out };
+    return { generated: new Date().toISOString(), assumption: "학기말 원점수(100점 만점) 기준. 내 수행은 만점(50점), 다른 학생 수행도 모두 만점이라고 본 가장 빡빡한 기준이고 원점수 = 50 + (중간+기말)/4. sum 계열은 중간+기말 합계(200점 만점). unit이 raw인 과목(인공지능 기초)은 수행 70%+지필 30% 학기말 원점수 컷을 선생님 전언에서 평균으로 보정한 값이에요.", subjects: out };
   };
   fetch("cuts.json", { cache: "no-store" }).then(r => r.json()).then(j => {
     docs = j.subjects || [];
