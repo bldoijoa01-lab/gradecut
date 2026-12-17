@@ -1471,7 +1471,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       : `<div class="row2"><div class="mine">선택과목 <b>${chosen.length}</b> · ${chosen.map(esc).join(" · ") || "없음"}</div><button class="icon" type="button" id="pickEdit">바꾸기</button></div>`;
     const rows = examDocs.filter(d => d.common || chosen.includes(d.subject))
       .sort((a, b) => (b.common ? 1 : 0) - (a.common ? 1 : 0) || a.subject.localeCompare(b.subject, "ko"))
-      .map(d => viewOf({ ...d, my: myScore(d.id), g: scores[d.id]?.g || "" }));
+      .map(d => viewOf({ ...d, my: d.semraw ? "" : myScore(d.id), g: scores[d.id]?.g || "" }));
     const sum = summaryHtml(rows);
     const ss = PAIR[current] ? semSummaryHtml(rows) : "";
     $("semsum").innerHTML = ss; $("semsum").hidden = !ss;
@@ -1493,7 +1493,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
           : `<b>${esc(p.raw)}</b>`) : `<b class="none">—</b>`}</div>`;
       }).join("");
       const myP = parse(d.my);
-      const me = `<div class="cell me"><i>${d.semraw ? "학기말 원점수" : "내 점수"}</i>${numIn(`id="my-${esc(d.id)}" data-score="${esc(d.id)}" inputmode="decimal" placeholder="입력" aria-label="${esc(d.subject)} 내 점수"`, rawOf(d.id), 0, 100, "점", scoreIssue(d, rawOf(d.id)))}${rankHtml(d)}</div>`;
+      const me = d.semraw ? "" : `<div class="cell me"><i>${d.semraw ? "학기말 원점수" : "내 점수"}</i>${numIn(`id="my-${esc(d.id)}" data-score="${esc(d.id)}" inputmode="decimal" placeholder="입력" aria-label="${esc(d.subject)} 내 점수"`, rawOf(d.id), 0, 100, "점", scoreIssue(d, rawOf(d.id)))}${rankHtml(d)}</div>`;
       const ticks = [0, 1, 2, 3].map(i => {
         const p = parse(cuts[i]); if (!p) return "";
         const r = p.unsure && d.cut_ranges && d.cut_ranges[i + 1], cl = x => Math.max(0, Math.min(100, x));
@@ -1507,6 +1507,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         ${askHtml(d)}
         ${d.weak ? `<p class="weaknote">${d.hiddenEst ? "정보가 적어서 2~4컷 추정·석차·분포는 숨겨 뒀어요. '추정 컷 보기'를 누르면 나오지만 범위가 아주 넓어요." : "정보가 적은 과목이라 추정 컷과 석차의 범위가 아주 넓어요. 참고만 하세요."}</p>` : ""}
         <div class="cuts">${cells}${me}</div>
+        ${d.semraw ? `<p class="weaknote">위 컷은 <b>학기말 최종 원점수</b>(수행 70% + 지필 30% 환산) 기준 예측이에요. 선생님이 대략적으로 알려 주신 값이라 점수 입력은 받지 않아요.</p>` : ""}
         ${d.semraw ? "" : qgHtml(d)}
         ${d.semraw ? gradeProbHtml(d)
           : PAIR[d.exam] && parse(d.my)
