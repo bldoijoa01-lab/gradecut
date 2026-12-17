@@ -53,6 +53,19 @@ h1 span{color:var(--omr)}
 .chip[aria-pressed="true"]{background:var(--omr);border-color:var(--omr);color:var(--on-fill)}
 .chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--me);outline-offset:2px}
 .summary{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.semsum h2{margin:0;font-size:1rem}
+.semsum .ss-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+.semsum .ss-h small{display:block;color:var(--muted);font-size:.74rem;margin-top:2px}
+.ss-wrap{overflow-x:auto}
+.ss-tbl{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
+.ss-tbl th{font-weight:600;color:var(--muted);font-size:.72rem;text-align:right;padding:4px 5px;white-space:nowrap}
+.ss-tbl td{text-align:right;padding:8px 5px;border-top:1px solid var(--rule);white-space:nowrap;font-family:var(--mono)}
+.ss-tbl th:first-child,.ss-tbl td:first-child{text-align:left;font-family:var(--sans);font-weight:700}
+.ss-tbl td.raw{font-weight:700;color:var(--me)}
+.ss-tbl td.gd b{font-size:1.15rem;margin-right:4px}
+.ss-tbl td.gd.g1 b,.ss-tbl td.gd.g2 b{color:var(--omr)}
+.ss-tbl td small{color:var(--muted);font-family:var(--sans)}
+.ss-miss{margin:0;font-size:.78rem;color:var(--muted)}
 .sum-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 .sum-avg small{display:block;font-size:.72rem;color:var(--muted);letter-spacing:.05em}
 .sum-avg b{font-family:var(--mono);font-size:2.4rem;line-height:1.05;font-weight:600;color:var(--omr);font-variant-numeric:tabular-nums}
@@ -611,6 +624,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
 
   <section class="picker" id="picker" aria-label="내 선택과목"></section>
 
+  <section class="summary semsum" id="semsum" hidden></section>
+
   <section class="summary" id="summary" hidden></section>
 
   <section class="mytools" aria-label="내 점수 관리">
@@ -950,6 +965,46 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       ${arTxt ? `<p class="sum-rng">확률까지 반영하면 평균 등급은 <b>${arTxt}</b> 사이일 확률이 90%예요 <small>(위 숫자는 과목마다 가장 유력한 등급으로 낸 평균)</small></p>` : ""}
       ${nearCalls(items)}
       <div class="sum-grid">${tiles}</div>`;
+  }
+
+  // 학기말 한눈에: 과목마다 중간·기말·수행으로 학기말 최종 원점수(수행+(중간+기말)/4)와 예상 등급을 모아서 보여 줌
+  function semSummaryHtml(rows) {
+    const out = [], miss = [];
+    for (const d of rows) {
+      const f = parse(d.my), name = d.alias || d.subject;
+      if (d.semraw) {   // 학기말 최종 원점수를 바로 넣는 과목 (수행 비중이 달라 중간+기말 계산식을 쓰지 않음)
+        if (!f) { miss.push(name + " (학기말 원점수)"); continue; }
+        const g = gradeInfo(d);
+        out.push({ d, name, raw: f.n, mid: null, fin: null, perf: null, g: g ? g.n : null, below: !!g?.below, dist: g ? gradeDist(d, g, f) : null, gp: null });
+        continue;
+      }
+      const mid = docs.find(x => x.exam === PAIR[d.exam] && x.subject === d.subject);
+      if (!mid) continue;
+      const m = parse(myScore(mid.id));
+      if (!f || !m) { miss.push(name + (f ? " (중간)" : m ? " (기말)" : " (중간·기말)")); continue; }
+      const pr = rawOf(perfKey(mid)), p = badNum(pr, 0, 50) ? null : parse(pr), perf = p ? p.n : 50;
+      const raw = perf + (m.n + f.n) / 4;
+      let sg = null;
+      try { sg = semGp({ ...mid, my: myScore(mid.id) }, binsOf(d) ? d : null, Math.max(0, Math.min(100, f.n)), pr); } catch { sg = null; }
+      out.push({ d, name, raw, mid: m.n, fin: f.n, perf: p ? p.n : null, g: sg ? topGrade(sg.gp) + 1 : null, dist: sg ? { fixed: false, p: sg.gp } : null, gp: sg ? sg.gp : null });
+    }
+    if (!out.length && !miss.length) return "";
+    const fx = x => esc(num(Math.round(x * 100) / 100));
+    const graded = out.filter(x => x.g).map(x => ({ d: x.d, g: { n: x.g }, dist: x.dist && !x.dist.fixed ? x.dist : null }));
+    const crOf = x => parseFloat(x.d.cr) || 0, wOK = graded.length && graded.every(x => crOf(x) > 0);
+    const tot = graded.reduce((a, x) => a + crOf(x), 0);
+    const avg = graded.length ? (graded.reduce((a, x) => a + x.g.n * (wOK ? crOf(x) : 1), 0) / (wOK ? tot : graded.length)).toFixed(2) : "—";
+    const ar = graded.length ? avgRange(graded, wOK) : null, arTxt = ar && ar[1] - ar[0] >= 0.005 ? `${ar[0].toFixed(2)}~${ar[1].toFixed(2)}` : null;
+    const body = out.map(x => {
+      const prob = x.gp ? ` <small>${pctTxt(x.gp[x.g - 1])}</small>` : x.dist && !x.dist.fixed ? ` <small>${pctTxt(x.dist.p[x.g - 1])}</small>` : "";
+      return `<tr><td>${esc(x.name)}</td><td>${x.mid == null ? "—" : fx(x.mid)}</td><td>${x.fin == null ? "—" : fx(x.fin)}</td><td>${x.mid == null ? "—" : x.perf == null ? "50<small>*</small>" : fx(x.perf)}</td>
+        <td class="raw">${fx(x.raw)}</td><td class="gd g${x.g || 0}">${x.g ? `<b>${x.g}${x.below ? "↓" : ""}</b>${x.below ? "" : prob}` : "—"}</td></tr>`;
+    }).join("");
+    return `<div class="ss-h"><div><h2>학기말 한눈에</h2><small>중간 25% + 기말 25% + 수행 50% · 학기말 원점수 = 수행 + (중간+기말)÷4</small></div>
+        <div class="sum-avg"><small>예상 평균 등급${wOK ? " · 학점 가중" : ""}</small><b><i>${avg}</i><span>${graded.length}과목${arTxt ? ` · 90% 범위 ${arTxt}` : ""}</span></b></div></div>
+      ${out.length ? `<div class="ss-wrap"><table class="ss-tbl"><thead><tr><th>과목</th><th>중간</th><th>기말</th><th>수행</th><th>학기말 점수</th><th>예상 등급</th></tr></thead><tbody>${body}</tbody></table></div>` : ""}
+      ${miss.length ? `<p class="ss-miss">점수를 더 넣으면 들어와요: ${miss.map(esc).join(" · ")}</p>` : ""}
+      <p class="ss-miss">수행 옆 *는 수행을 안 넣어 만점(50점)으로 계산했다는 뜻이에요. 예상 등급 옆 %는 그 등급일 확률이에요. 인공지능 기초처럼 학기말 원점수를 바로 넣는 과목은 점수 칸에 학기말 원점수를 넣어 주세요.</p>`;
   }
 
   function badge(d) {
@@ -1418,6 +1473,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       .sort((a, b) => (b.common ? 1 : 0) - (a.common ? 1 : 0) || a.subject.localeCompare(b.subject, "ko"))
       .map(d => viewOf({ ...d, my: myScore(d.id), g: scores[d.id]?.g || "" }));
     const sum = summaryHtml(rows);
+    const ss = PAIR[current] ? semSummaryHtml(rows) : "";
+    $("semsum").innerHTML = ss; $("semsum").hidden = !ss;
     $("summary").innerHTML = sum;
     $("summary").hidden = !sum;
     $("examTitle").textContent = current;
@@ -1436,7 +1493,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
           : `<b>${esc(p.raw)}</b>`) : `<b class="none">—</b>`}</div>`;
       }).join("");
       const myP = parse(d.my);
-      const me = `<div class="cell me"><i>내 점수</i>${numIn(`id="my-${esc(d.id)}" data-score="${esc(d.id)}" inputmode="decimal" placeholder="입력" aria-label="${esc(d.subject)} 내 점수"`, rawOf(d.id), 0, 100, "점", scoreIssue(d, rawOf(d.id)))}${rankHtml(d)}</div>`;
+      const me = `<div class="cell me"><i>${d.semraw ? "학기말 원점수" : "내 점수"}</i>${numIn(`id="my-${esc(d.id)}" data-score="${esc(d.id)}" inputmode="decimal" placeholder="입력" aria-label="${esc(d.subject)} 내 점수"`, rawOf(d.id), 0, 100, "점", scoreIssue(d, rawOf(d.id)))}${rankHtml(d)}</div>`;
       const ticks = [0, 1, 2, 3].map(i => {
         const p = parse(cuts[i]); if (!p) return "";
         const r = p.unsure && d.cut_ranges && d.cut_ranges[i + 1], cl = x => Math.max(0, Math.min(100, x));
@@ -1450,8 +1507,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         ${askHtml(d)}
         ${d.weak ? `<p class="weaknote">${d.hiddenEst ? "정보가 적어서 2~4컷 추정·석차·분포는 숨겨 뒀어요. '추정 컷 보기'를 누르면 나오지만 범위가 아주 넓어요." : "정보가 적은 과목이라 추정 컷과 석차의 범위가 아주 넓어요. 참고만 하세요."}</p>` : ""}
         <div class="cuts">${cells}${me}</div>
-        ${qgHtml(d)}
-        ${PAIR[d.exam] && parse(d.my)
+        ${d.semraw ? "" : qgHtml(d)}
+        ${d.semraw ? gradeProbHtml(d)
+          : PAIR[d.exam] && parse(d.my)
           ? finHero(d) + (binsOf(d) ? gradeProbHtml(d) + cmpHtml(d) : "")
           : gradeProbHtml(d) + (PAIR[d.exam] && examOver(d) ? "" : goalHtml(d)) + cmpHtml(d) + semRow(d)}
         <details class="more" data-more="${esc(d.id)}"${openIds.includes(d.id) ? " open" : ""}><summary>자세히 보기 <small>점수 막대 · 등급별 인원 · 분포 · 근거</small></summary><div class="more-body">
