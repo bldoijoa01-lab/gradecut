@@ -65,7 +65,7 @@
 - 내용: 기말 과목마다 `cuts[]` = 1~4등급 `{grade, rank, sum, sum_lo, sum_hi, safe, edge, raw, text, text_short}`
   - `sum`: 수행 만점일 때 중간+기말(200점 만점) 합계가 이 이상이면 그 등급권 (가운데 값), `sum_lo~sum_hi`는 불확실 범위
   - `raw`: 학기말 원점수(50 + 합/4, 100점 만점) — **전자칠판은 이 원점수 계열을 쓰면 됨**: `raw`(가운데) · `raw_lo~raw_hi`(불확실 범위) · `safe_raw`(안정권) · `edge_raw`(경계 시작). `text`는 "1등급 · 학기말 91.5점 이상 안정권 · 89~91.5점 경계", `text_short`는 "학기말 90점 이상". 합계 문구는 `text_sum`·`text_short_sum`으로 남아 있음
-  - `unit: "raw"` 과목(인공지능 기초, 수행 70% + 지필 30%): `sum` 계열 없이 원점수 컷만 있음. `safe_raw`=선생님 컷, `edge_raw`=평균에 맞춘 컷, `raw`=둘 사이로 보정한 값 (`cuts.json`의 `sem: {c, teacher, fit}`)
+  - `raw_subjects[]` (인공지능 기초, 수행 70% + 지필 30%): 합계 계산이 안 맞아서 `subjects`와 따로 둠(2-6 전자칠판이 `subjects`의 `sum`을 그대로 읽으므로). `sum` 계열 없이 원점수 컷만 있음. `safe_raw`=선생님 컷, `edge_raw`=평균에 맞춘 컷, `raw`=둘 사이로 보정한 값 (`cuts.json`의 `sem: {c, teacher, fit}`)
   - `basis`: `estimated`(기말 컷 없음, 추정) / `actual`(기말 실제 분포 사용), `diff`: 기말 난이도 근거
   - 맨 위 `assumption`에 가정(다른 학생 수행도 만점)이 문장으로 들어 있어서 화면에 같이 띄우면 됨
   - `safe`: 이 합계 이상이면 가정(상관·난이도·퍼짐·중간 분포)의 95% 경우에서 그 등급권(안정권, 가장 극단적인 경우는 제외), `edge`~`safe`: 경계(기말 컷에 따라 갈림), `edge` 미만: 어려움. 1~4등급 모두 같은 방식
