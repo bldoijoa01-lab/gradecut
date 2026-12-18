@@ -84,6 +84,7 @@ h1 span{color:var(--omr)}
 .bl small{color:var(--muted);font-size:.7rem}
 .bnow{font-size:.8rem;font-weight:700;color:var(--me)}
 .chip.semtab{margin-right:2px}
+.bextra{border-top:1px solid var(--rule);padding-top:10px}.bextra>summary{cursor:pointer;font-size:.82rem;color:var(--muted);margin-bottom:10px}
 .sum-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 .sum-avg small{display:block;font-size:.72rem;color:var(--muted);letter-spacing:.05em}
 .sum-avg b{font-family:var(--mono);font-size:2.4rem;line-height:1.05;font-weight:600;color:var(--omr);font-variant-numeric:tabular-nums}
@@ -1007,9 +1008,10 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const cuts = c.map(x => ({ sum: x.n, edge: x.n, safe: x.n }));
     return { name: fin.alias || fin.subject, cr: fin.cr, cuts, lo: Math.max(0, Math.floor((cuts[3].edge - 10) / 10) * 10), hi: 100, unit: "원점수", mine: null, real: false, rough: true, unitFull: "학기말 최종 원점수 (100점 만점)" };
   }
-  function semBoardHtml(rows) {
-    const items = rows.map(d => d.sem ? boardBarsRaw(d) : boardBars(d)).filter(Boolean);
-    const bad = rows.filter((d, i) => !(d.sem ? boardBarsRaw(d) : boardBars(d))).map(d => d.alias || d.subject);
+  function semBoardHtml(rows, others = []) {
+    const pick = d => d.sem ? boardBarsRaw(d) : boardBars(d);
+    const items = rows.map(pick).filter(Boolean), extra = others.map(pick).filter(Boolean);
+    const bad = rows.filter(d => !pick(d)).map(d => d.alias || d.subject);
     if (!items.length) return `<div class="board"><p class="ss-miss">아직 계산할 수 있는 과목이 없어요.</p></div>`;
     const barOf = b => {
       const { lo, hi, cuts } = b, pc = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
@@ -1031,7 +1033,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
         <div class="bscale"><span>${lo}</span><span>${hi}</span></div>
         <div class="bleg">${legend}</div>${mg}</div>`;
     };
-    const bars = items.map(barOf).join("");
+    const bars = items.map(barOf).join("") + (extra.length ? `<details class="bextra"><summary>내가 고르지 않은 과목 ${extra.length}개 · ${extra.map(x => esc(x.name)).join(" · ")}</summary>${extra.map(barOf).join("")}</details>` : "");
     return `<div class="board"><div class="ss-h"><div><h2>학기말 등급 막대</h2><small>점수가 막대의 어느 색에 들어가는지로 학기말 등급을 봐요 · 수행 만점 가정 · 섞인 색 구간은 경계(애매한 구간)</small></div></div>
       ${bars}${bad.length ? `<p class="ss-miss">아직 못 그린 과목: ${bad.map(esc).join(" · ")}</p>` : ""}
       <p class="ss-miss">합계 막대는 내 수행이 만점일 때 기준이에요(수행 1점 = 합계 4점). 막대 위 파란 표시가 내 중간+기말 합계예요.</p></div>`;
@@ -1520,7 +1522,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (!current || (current !== SEM && !list.includes(current))) current = list.find(e => PAIR[e]) || list[0] || null;
     const isSem = current === SEM, finEx = list.find(e => PAIR[e]) || null, ex = isSem ? finEx : current;
     if (isSem && !finEx) current = list[0] || null;   // 처음 열면 기말(열려 있으면)부터
-    $("chips").innerHTML = (finEx ? [SEM] : []).concat(list).map(e => e === SEM ? `<button class="chip fin semtab" type="button" data-exam="${SEM}" aria-pressed="${isSem}">${SEM}<em class="open">한눈에</em></button>` :
+    $("chips").innerHTML = (finEx ? list.flatMap(e => e === finEx ? [e, SEM] : [e]) : list).map(e => e === SEM ? `<button class="chip fin semtab" type="button" data-exam="${SEM}" aria-pressed="${isSem}">${SEM}<em class="open">한눈에</em></button>` :
       `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("");
     const finOpen = list.find(e => PAIR[e]);
     let promoClosed = false; try { promoClosed = localStorage.getItem("gradecut-promo-fin-closed") === "1"; } catch {}
@@ -1543,7 +1545,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const ss = PAIR[ex] ? semSummaryHtml(rows) : "";
     $("semsum").innerHTML = ss; $("semsum").hidden = !ss;
     if (isSem) {
-      $("semsum").innerHTML = semBoardHtml(rows) + ss; $("semsum").hidden = false;
+      const others = examDocs.filter(d => !(d.common || chosen.includes(d.subject))).sort((a, b) => a.subject.localeCompare(b.subject, "ko")).map(d => viewOf({ ...d, my: myScore(d.id), g: scores[d.id]?.g || "" }));
+      $("semsum").innerHTML = semBoardHtml(rows, others) + ss; $("semsum").hidden = false;
       $("summary").innerHTML = ""; $("summary").hidden = true;
       $("examTitle").textContent = "학기말 예상 등급컷";
       $("count").textContent = rows.length + "과목";
