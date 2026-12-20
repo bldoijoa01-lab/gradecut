@@ -1313,9 +1313,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   const semCache = {};
   function penOf(d) {
     const c = d && d.perf_pen; if (!c) return null;
-    const dv = parseFloat(okVal(rawOf("pen-" + d.id), 0, 50)) || 0, rawN = okVal(rawOf("penn-" + d.id), 0, 9999);
+    const rd = okVal(rawOf("pen-" + d.id), 0, 50), dv = rd === "" ? (c.d || 0) : (parseFloat(rd) || 0), rawN = okVal(rawOf("penn-" + d.id), 0, 9999);
     const N = parseFloat(d.n) || 0, n = Math.max(0, Math.min(rawN === "" ? c.n : Math.round(parseFloat(rawN)), N - 1));
-    return { d: dv, n, on: dv > 0 && n > 0, why: c.why };
+    return { d: dv, n, on: dv > 0 && n > 0, why: c.why, top: !!c.top };
   }
   let semDraws = 0;   // 0 = 기본 뽑기 수(4000, 빨리 뜸). 다 뜬 뒤 백그라운드에서 REFINE으로 올려 다시 그림
   const REFINE = 16000;   // 4000회는 확률이 최대 ±7%p 흔들려서(같은 입력도 뽑기 수에 따라 42% ↔ 50%) 늘림
@@ -1372,8 +1372,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   const penIn = mid => {
     const c = mid.perf_pen; if (!c) return "";
     const p = penOf(mid), id = esc(mid.id), N = Math.max(1, (parseInt(mid.n) || 1) - 1);
-    return `<div class="penbox"><p><b>${esc(c.why)}</b> · 다른 학생 약 ${p.n}명의 수행이 깎였어요. 감점이 몇 점인지 몰라서 직접 넣을 수 있게 했어요 (비워 두면 감점 없음으로 계산).</p>
-      <div class="semin"><label>그 학생들 수행 감점 (점)${numIn(`data-score="pen-${id}" inputmode="decimal" placeholder="0"`, rawOf("pen-" + mid.id), 0, 50, "점")}</label><label>그 학생 수 (명)${numIn(`data-score="penn-${id}" inputmode="numeric" placeholder="${c.n}"`, rawOf("penn-" + mid.id), 0, N, "명")}</label></div>
+    return `<div class="penbox"><p><b>${esc(c.why)}</b> · 다른 학생 약 ${p.n}명의 수행이 깎였어요. 감점이 몇 점인지 몰라서 직접 넣을 수 있게 했어요 (비워 두면 ${c.d ? `제보 값 ${c.d}점` : "감점 없음"}으로 계산${c.top ? "; 중간 점수가 높은 학생 쪽에 몰려 있다고 봐요" : ""}).</p>
+      <div class="semin"><label>그 학생들 수행 감점 (점)${numIn(`data-score="pen-${id}" inputmode="decimal" placeholder="${c.d || 0}"`, rawOf("pen-" + mid.id), 0, 50, "점")}</label><label>그 학생 수 (명)${numIn(`data-score="penn-${id}" inputmode="numeric" placeholder="${c.n}"`, rawOf("penn-" + mid.id), 0, N, "명")}</label></div>
       <small>수행 1점은 중간+기말 합계 4점과 같아요. 내 수행이 깎였다면 위 '수행' 칸에 내 수행 점수를 따로 넣어 주세요.</small></div>`;
   };
   const perfIn = mid => `<label>수행 (50점)${numIn(`data-score="${esc(perfKey(mid))}" inputmode="decimal" placeholder="50"`, rawOf(perfKey(mid)), 0, 50, "점")}</label>`;

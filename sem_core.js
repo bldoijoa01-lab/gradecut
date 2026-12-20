@@ -231,7 +231,7 @@
     const fCols = hasFinUnc ? ["r05", "r50", "r95"] : ["r50"];
     const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (finRho ? ",fr" + finRho : "") +
       (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}${fd.anchors ? ",A" + JSON.stringify(fd.anchors) : ""}` : "") +
-      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}` : "");
+      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}${pen.top ? "t" : ""}` : "");
     if (cache && key in cache) return cache[key];
 
     const N = parseFloat(mid.n) || 0, im = invOf(mid, "r50", binsFn), jf = fin ? invOf(fin, "r50", binsFn) : im;
@@ -269,7 +269,8 @@
     const kpen = pen && pen.on ? Math.round(pen.n / N * DRAWS) : 0, sh = pen && pen.on ? 4 * pen.d : 0;
     const penFlag = new Uint8Array(DRAWS);
     if (kpen > 0) {
-      const zPen = Array.from({ length: DRAWS }, (_, i) => [0.5 * Z1[i] + 0.8660254 * Z4[i], i]).sort((a, b) => a[0] - b[0]);
+      // pen.top: 수행이 깎인 학생이 중간 점수가 높은 쪽(상위권)에 몰려 있는 과목 — 기본은 낮은 쪽
+      const zPen = Array.from({ length: DRAWS }, (_, i) => [0.5 * Z1[i] + 0.8660254 * Z4[i], i]).sort((a, b) => pen.top ? b[0] - a[0] : a[0] - b[0]);
       for (let j = 0; j < kpen; j++) penFlag[zPen[j][1]] = 1;
     }
 
