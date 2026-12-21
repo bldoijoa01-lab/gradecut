@@ -266,7 +266,7 @@
     });
 
     // Correlated performance penalty: lowest kpen students along zPen = 0.5*Z1 + 0.866*Z4
-    const kpen = pen && pen.on ? Math.round(pen.n / N * DRAWS) : 0, sh = pen && pen.on ? 4 * pen.d : 0;
+    const kpen = pen && pen.on ? Math.round(pen.n / N * DRAWS) : 0, sh = pen && pen.on ? (pen.k || 4) * pen.d : 0;
     const penFlag = new Uint8Array(DRAWS);
     if (kpen > 0) {
       // pen.top: 수행이 깎인 학생이 중간 점수가 높은 쪽(상위권)에 몰려 있는 과목 — 기본은 낮은 쪽
