@@ -1842,13 +1842,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       const real = !!binsOf(fin); let M = null;
       try { M = _semModel(mid, real ? fin : null, { binsOf, pen: penOf(mid), cache: semCache, draws: 20000 }); } catch { M = null; }   // 전자칠판용은 뽑기 수를 늘려 몬테카를로 잡음(4000회면 ±0.7점)을 줄임
       if (!M) continue;
-      const PMd = PM(mid), Kd = KW(mid), capR = (fin && fin.max_raw) || 100;   // 학기말 최고점 제보(만점자 없음)가 있으면 그 이하로 자름
+      const PMd = PM(mid), Kd = KW(mid);
       const cuts = [0, 1, 2, 3].map(g => {
         const q = 1 - M.R[g] / M.N, v = M.sets.map(x => x.s[Math.min(x.s.length - 1, Math.max(0, Math.floor(q * x.s.length)))]);
         const sum = r1(wmed(v, M.sets.map(x => x.w))), W = M.sets.map(x => x.w), lo = r1(wq(v, W, 0.05)), hi = r1(wq(v, W, 0.95));
         const safe = Math.ceil(hi), edge = Math.floor(lo);   // 안정권: 가정 가능성의 95%에서 넘는 선(가장 극단 경우는 빼고) / 경계: 이보다 낮으면 어려움
-        return { grade: g + 1, rank: M.R[g], sum, sum_lo: lo, sum_hi: hi, safe, edge, raw: r1(Math.min(capR, PMd + sum / Kd)), raw_lo: r1(Math.min(capR, PMd + lo / Kd)), raw_hi: r1(Math.min(capR, PMd + hi / Kd)), safe_raw: r1(Math.min(capR, PMd + safe / Kd)), edge_raw: r1(Math.min(capR, PMd + edge / Kd)),
-          text: `${g + 1}등급 · 학기말 ${r1(Math.min(capR, PMd + safe / Kd))}점 이상 안정권 · ${r1(Math.min(capR, PMd + edge / Kd))}~${r1(Math.min(capR, PMd + safe / Kd))}점 경계`, text_short: `학기말 ${Math.round(Math.min(capR, PMd + sum / Kd))}점 이상`,
+        return { grade: g + 1, rank: M.R[g], sum, sum_lo: lo, sum_hi: hi, safe, edge, raw: r1(PMd + sum / Kd), raw_lo: r1(PMd + lo / Kd), raw_hi: r1(PMd + hi / Kd), safe_raw: r1(PMd + safe / Kd), edge_raw: r1(PMd + edge / Kd),
+          text: `${g + 1}등급 · 학기말 ${r1(PMd + safe / Kd)}점 이상 안정권 · ${r1(PMd + edge / Kd)}~${r1(PMd + safe / Kd)}점 경계`, text_short: `학기말 ${Math.round(PMd + sum / Kd)}점 이상`,
           text_sum: `${g + 1}등급 · 합 ${safe}점 이상 안정권 · ${edge}~${safe}점 경계`, text_short_sum: `합 ${Math.round(sum)}점 이상` };
       });
       out.push({ id: fin.id, subject: fin.subject, exam: fin.exam, credits: fin.cr || null, n: M.N, finished: examOver(fin),
