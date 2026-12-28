@@ -230,7 +230,7 @@
     const mCols = hasMidUnc ? ["r05", "r50", "r95"] : ["r50"];
     const fCols = hasFinUnc ? ["r05", "r50", "r95"] : ["r50"];
     const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (finRho ? ",fr" + finRho : "") +
-      (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}${fd.anchors ? ",A" + JSON.stringify(fd.anchors) : ""}` : "") +
+      (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.sd ? ",s" + fd.sd : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}${fd.anchors ? ",A" + JSON.stringify(fd.anchors) : ""}` : "") +
       (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}${pen.top ? "t" : ""}` : "");
     if (cache && key in cache) return cache[key];
 
@@ -294,13 +294,18 @@
       const t = (q - AD[j - 1][0]) / (AD[j][0] - AD[j - 1][0] || 1);
       return AD[j - 1][1] + t * (AD[j][1] - AD[j - 1][1]);
     };
-    const anchorDeltas = (dx, k) => anch ? anch.map(([qa, sc]) => [qa, sc - Math.max(0, Math.min(100, mu + k * (jfs[0](qa) - mu) + dx + (fd.dxq ? dxqAt(fd.dxq, 1 - qa) - fd.dx : 0)))]) : null;
+    const anchorDeltas = (dx, k) => anch ? anch.map(([qa, sc]) => [qa, sc - (mu + k * (jfs[0](qa) - mu) + dx + (fd.dxq ? dxqAt(fd.dxq, 1 - qa) - fd.dx : 0))]) : null;
+    // 표준편차를 아는 과목(diff.sd): 가장 낮은 anchor 점수 sc 아래만 0~sc 안에서 순서를 지킨 채 다시 펴서 평균·표준편차를 맞춤 (sc 위는 그대로)
+    let warp = null;
+    const logit = t => Math.log(t / (1 - t));
+    const makeWarp = (sc, a, b) => y => y >= sc || y <= 0 ? y : sc / (1 + Math.exp(-(a + b * logit(y / sc))));
     const evalY = (Y, PU, Q, dx, k) => {
       const out = new Float64Array(DRAWS); let sum = 0;
       const AD = anchorDeltas(dx, k);
       for (let i = 0; i < DRAWS; i++) {
         let y = Math.max(0, Math.min(100, mu + k * (Y[i] - mu) + dx + (Q ? Q[i] : 0) + (AD ? anchorShift(AD, PU[i]) : 0)));
         if (fp > 0) y = PU[i] >= cutP ? 100 : Math.min(99.5, y);
+        if (warp) y = warp(y);
         if (achFin && !fin) y = snapScore(y, achFin);
         out[i] = y; sum += y;
       }
@@ -309,6 +314,20 @@
 
     const lowerTail = !!(fd && fd.dx < -3);
     const sets = [], calByK = {};
+    if (anch && fd.sd > 0 && fd.avg != null) {
+      const AD = anchorDeltas(fd.dx, fd.k), sc = anch[0][1], base = [];
+      for (let r = 1; r <= N; r++) {
+        const q = 1 - (r - 0.5) / N;
+        const y = Math.max(0, Math.min(100, mu + fd.k * (jfs[0](q) - mu) + fd.dx + (fd.dxq ? dxqAt(fd.dxq, 1 - q) - fd.dx : 0) + anchorShift(AD, q)));
+        base.push(fp > 0 ? (r <= fp ? 100 : Math.min(99.5, y)) : y);
+      }
+      const stat = f => { const v = base.map(f), m = v.reduce((x, y) => x + y, 0) / N; return [m, Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / N)]; };
+      const aFor = b => { let lo = -8, hi = 8; for (let it = 0; it < 40; it++) { const a = (lo + hi) / 2; if (stat(makeWarp(sc, a, b))[0] < fd.avg) lo = a; else hi = a; } return (lo + hi) / 2; };
+      let lo = 0.3, hi = 4;
+      for (let it = 0; it < 30; it++) { const b = (lo + hi) / 2; if (stat(makeWarp(sc, aFor(b), b))[1] < fd.sd) lo = b; else hi = b; }
+      const b = (lo + hi) / 2;
+      warp = makeWarp(sc, aFor(b), b);
+    }
     for (let ri = 0; ri < rhos.length; ri++) {
       const rho = rhos[ri], c = Math.sqrt(1 - rho * rho);
       const theta = Math.max(0.2, 2 * rho / Math.max(0.05, 1 - rho));
@@ -342,7 +361,7 @@
         for (let ki = 0; ki < scales.length; ki++) {
           const k = scales[ki];
           let calDelta = 0;
-          if (fd && fd.avg != null) {
+          if (fd && fd.avg != null && !warp) {
             let loD = -25, hiD = 25;
             for (let it = 0; it < 16; it++) {
               const midD = (loD + hiD) / 2;
@@ -397,7 +416,8 @@
       const AD = anchorDeltas(dx, k);
       const aAdj = AD ? anchorShift(AD, q) : 0;
       const y = Math.max(0, Math.min(100, mu + k * (baseQ - mu) + dx + qAdj + aAdj));
-      return fp > 0 ? Math.min(99.5, y) : y;
+      const z = fp > 0 ? Math.min(99.5, y) : y;
+      return warp ? warp(z) : z;
     };
     const finRank = (x, dx = calDxc(k0), k = k0) => {
       if (fp > 0 && x >= 99.95) return 1;
