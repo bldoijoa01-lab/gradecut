@@ -65,6 +65,10 @@ h1 span{color:var(--omr)}
 .ss-tbl td.gd b{font-size:1.15rem;margin-right:4px}
 .ss-tbl td.gd.g1 b,.ss-tbl td.gd.g2 b{color:var(--omr)}
 .ss-tbl td small{color:var(--muted);font-family:var(--sans)}
+.ss-tbl td.gd b.ach{font-size:1.15rem;color:#d81e1e;margin:0 0 0 4px}
+.ss-tbl td.gd small{display:block;font-size:.66rem;line-height:1.1}
+@media (max-width:480px){.ss-tbl{font-size:.74rem}.ss-tbl td,.ss-tbl th{padding-left:3px;padding-right:3px}.ss-tbl td input.myin{width:3.2em;min-width:0;padding:4px 3px}.ss-tbl td.gd b.ach{margin-left:5px}}
+:root[data-theme="dark"] .ss-tbl td.gd b.ach{color:#ff5c5c}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ss-tbl td.gd b.ach{color:#ff5c5c}}
 .ss-tbl .myin{width:4.4em;text-align:right;padding:4px 6px}.ss-tbl td:nth-child(4){white-space:nowrap}
 .ss-miss{margin:0;font-size:.78rem;color:var(--muted)}
 .board{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
@@ -1041,8 +1045,9 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   }
 
   // 학기말 한눈에: 과목마다 중간·기말·수행으로 학기말 최종 원점수(수행+(중간+기말)/4)와 예상 등급을 모아서 보여 줌
-  // 성취도: 학교가 알려 준 학기말 최종 추정분할점수(fin.ach = [A/B, B/C, C/D, D/E])가 있는 과목만. 원점수(반올림)로 판정
-  const achOf = (d, raw) => { if (!d.ach || raw == null) return ""; const i = d.ach.findIndex(c => Math.round(raw) >= c); return "ABCDE"[i < 0 ? 4 : i]; };
+  // 성취도: 기본은 고정 분할(90·80·70·60), 추정분할점수를 쓰는 과목은 fin.ach = [A/B, B/C, C/D, D/E]. 원점수(반올림)로 판정
+  const achOf = (d, raw) => { if (raw == null) return ""; const ac = d.ach || [90, 80, 70, 60], i = ac.findIndex(c => Math.round(raw) >= c); return "ABCDE"[i < 0 ? 4 : i]; };
+  const achTag = x => { const a = achOf(x.d, x.raw); return a ? `<b class="ach" title="성취도">${a}</b>` : ""; };
   function semSummaryHtml(rows) {
     const out = [], miss = [];
     for (const d of rows) {
@@ -1076,13 +1081,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const body = out.map(x => {
       const prob = x.gp ? ` <small>${pctTxt(x.gp[x.g - 1])}</small>` : x.dist && !x.dist.fixed ? ` <small>${pctTxt(x.dist.p[x.g - 1])}</small>` : "";
       return `<tr><td>${esc(x.name)}</td><td>${x.mid == null ? "—" : fx(x.mid)}</td><td>${x.fin == null ? "—" : fx(x.fin)}</td><td>${numIn(`data-score="${esc(x.pk)}" inputmode="decimal" placeholder="${x.perfMax ? "입력" : (x.pmax || 50)}" aria-label="${esc(x.name)} 수행"`, rawOf(x.pk), 0, x.perfMax || x.pmax || 50, "점")}<small>/${x.perfMax || x.pmax || 50}</small></td>
-        <td class="raw">${x.raw == null ? "—" : fx(x.raw)}${achOf(x.d, x.raw) ? ` <small class="ach">성취도 ${achOf(x.d, x.raw)}</small>` : ""}</td><td class="gd g${x.g || 0}">${x.g ? `<b>${x.g}${x.below ? "↓" : ""}</b>${x.below ? "" : x.band ? ` <small>${x.band}</small>` : prob}` : "—"}</td></tr>`;
+        <td class="raw">${x.raw == null ? "—" : fx(x.raw)}</td><td class="gd g${x.g || 0}">${x.g ? `<b>${x.g}${x.below ? "↓" : ""}</b>${achTag(x)}${x.below ? "" : x.band ? ` <small>${x.band}</small>` : prob}` : `—${achTag(x)}`}</td></tr>`;
     }).join("");
     return `<div class="ss-h"><div><h2>학기말 한눈에</h2><small>중간 25% + 기말 25% + 수행 50% · 학기말 원점수 = 수행 + (중간+기말)÷4</small></div>
         <div class="sum-avg"><small>예상 평균 등급${wOK ? " · 학점 가중" : ""}</small><b><i>${avg}</i><span>${graded.length}과목${arTxt ? ` · 90% 범위 ${arTxt}` : ""}</span></b></div></div>
-      ${out.length ? `<div class="ss-wrap"><table class="ss-tbl"><thead><tr><th>과목</th><th>중간</th><th>기말</th><th>수행</th><th>학기말 점수</th><th>예상 등급</th></tr></thead><tbody>${body}</tbody></table></div>` : ""}
+      ${out.length ? `<div class="ss-wrap"><table class="ss-tbl"><thead><tr><th>과목</th><th>중간</th><th>기말</th><th>수행</th><th>학기말</th><th>등급·<span style="color:#d81e1e">성취도</span></th></tr></thead><tbody>${body}</tbody></table></div>` : ""}
       ${miss.length ? `<p class="ss-miss">점수를 더 넣으면 들어와요: ${miss.map(esc).join(" · ")}</p>` : ""}
-      <p class="ss-miss">수행 칸을 비워 두면 만점으로 계산해요(인공지능 기초는 수행을 넣어야 계산돼요, 70점 만점). 예상 등급 옆 %는 그 등급일 확률이에요. 성취도는 학교의 추정분할점수를 아는 과목(미적분·기하)만 표시해요.</p>`;
+      <p class="ss-miss">수행 칸을 비워 두면 만점으로 계산해요(인공지능 기초는 수행을 넣어야 계산돼요, 70점 만점). 예상 등급 옆 %는 그 등급일 확률이에요. 성취도는 고정 분할(90·80·70·60)이고, 미적분·기하는 학교의 추정분할점수를 써요.</p>`;
   }
 
   function badge(d) {
