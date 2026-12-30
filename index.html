@@ -519,6 +519,7 @@ html.theme-fade,html.theme-fade *,html.theme-fade *::before,html.theme-fade *::a
 .btn.danger{background:var(--bad)}
 .move{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--me);border-radius:10px;background:var(--surface)}
 .move p{margin:0;color:var(--ink);font-size:.84rem}
+.move>b{font-size:.9rem}.move-r input{flex:1;min-width:0}.move>input{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
 .move-r{display:flex;gap:8px}
 .move-r input{font-family:var(--mono);font-size:.72rem}
 .note{grid-column:1/-1;font-size:.8rem;color:var(--muted);margin:0;overflow-wrap:anywhere}
@@ -675,7 +676,16 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       <button class="tbtn" type="button" id="moveBtn" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 0 1-4-4L5 7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>다른 기기로 옮기기</button>
       <button class="tbtn danger" type="button" id="clear"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>모두 지우기</button>
     </div>
-    <div class="move" id="move" hidden><p>이 링크를 다른 기기에서 열면 내 점수와 선택과목이 그대로 옮겨져요. <b>링크를 받은 사람도 내 점수를 볼 수 있으니</b> 나만 쓰세요.</p><div class="move-r"><input id="moveLink" readonly aria-label="옮기기 링크"><button class="btn" type="button" id="moveCopy">복사</button></div></div>
+    <div class="move" id="move" hidden>
+      <b>① 지금 기기에서 보내기</b>
+      <p id="moveWhat"></p>
+      <div class="move-r"><button class="btn" type="button" id="moveShare">보내기</button><button class="btn ghost" type="button" id="moveCopy">링크 복사</button></div>
+      <input id="moveLink" readonly aria-label="옮기기 링크">
+      <b>② 새 기기에서 받기</b>
+      <p>받은 링크를 그냥 열거나, 여기에 붙여넣고 불러오기를 눌러요.</p>
+      <div class="move-r"><input id="movePaste" aria-label="받은 링크 붙여넣기" placeholder="링크 붙여넣기" autocomplete="off"><button class="btn" type="button" id="moveLoad">불러오기</button></div>
+      <p><b>링크를 받은 사람은 내 점수와 내신을 볼 수 있으니</b> 나에게만 보내세요.</p>
+    </div>
     <div class="clearask" id="clearAsk" hidden><p>넣은 점수, 수행 점수를 모두 지울까요? 되돌릴 수 없어요.</p><div class="move-r"><button class="btn danger" type="button" id="clearYes">모두 지우기</button><button class="btn ghost" type="button" id="clearNo">취소</button></div></div>
   </section>
 
@@ -1840,8 +1850,17 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     else if (t.id === "pickEdit") { picking = true; render(); }
     else if (t.dataset.themeSet) setTheme(t.dataset.themeSet, true);
     else if (t.id === "saveImg") { if (lastSum) saveImage(); else $("status").textContent = "점수를 하나 이상 넣으면 이미지를 만들 수 있어요."; }
-    else if (t.id === "moveBtn") { const box = $("move"); box.hidden = !box.hidden; t.setAttribute("aria-expanded", String(!box.hidden)); $("clearAsk").hidden = true; if (!box.hidden) { $("moveLink").value = moveLink(); $("moveLink").select(); } }
-    else if (t.id === "moveCopy") { const v = $("moveLink").value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { $("status").textContent = "링크를 복사했어요. 다른 기기에서 열어 보세요."; }, () => { $("moveLink").select(); document.execCommand?.("copy"); $("status").textContent = "링크를 길게 눌러 복사해 주세요."; }); }
+    else if (t.id === "moveBtn") { const box = $("move"); box.hidden = !box.hidden; t.setAttribute("aria-expanded", String(!box.hidden)); $("clearAsk").hidden = true; if (!box.hidden) { $("moveLink").value = moveLink(); $("moveWhat").textContent = moveWhat(); } }
+    else if (t.id === "moveShare") {
+      const url = $("moveLink").value = moveLink();
+      if (navigator.share) navigator.share({ title: "등급컷 내 기록", url }).catch(() => {});
+      else $("moveCopy").click();
+    }
+    else if (t.id === "moveLoad") {
+      try { importCode($("movePaste").value); $("movePaste").value = ""; render(); $("moveWhat").textContent = moveWhat(); $("moveLink").value = moveLink(); $("status").textContent = "불러왔어요."; }
+      catch { $("status").textContent = "링크를 읽지 못했어요. 받은 링크 전체를 붙여넣어 주세요."; }
+    }
+    else if (t.id === "moveCopy") { const v = $("moveLink").value = moveLink(); $("moveWhat").textContent = moveWhat(); (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { $("status").textContent = "링크를 복사했어요. 다른 기기에서 열어 보세요."; }, () => { $("moveLink").select(); document.execCommand?.("copy"); $("status").textContent = "링크를 길게 눌러 복사해 주세요."; }); }
     else if (t.dataset.goexam) { current = exams().find(e => PAIR[e]) || current; render(); document.querySelector(".sheet")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (t.id === "promoClose") { try { localStorage.setItem("gradecut-promo-fin-closed", "1"); } catch {} $("promo").hidden = true; }
     else if (t.dataset.qgapply) {
@@ -1891,7 +1910,33 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   setTheme(theme);
 
   // 다른 기기로 옮기기: 내 점수 전체(+선택과목)를 링크 #s=<base64 JSON>에 담음 (받는 쪽은 아래에서 처리)
-  const moveLink = () => location.origin + location.pathname + "#s=" + btoa(unescape(encodeURIComponent(JSON.stringify({ ...scores, _sel: sel || [] }))));
+  const moveLink = () => location.origin + location.pathname + "#s=" + btoa(unescape(encodeURIComponent(JSON.stringify({ ...scores, _sel: sel || [], _ns: nsData }))));
+  // 무엇이 옮겨지는지 미리 알려 줌
+  const moveWhat = () => {
+    const sc = Object.values(scores).filter(v => v && Object.values(v).some(x => String(x ?? "").trim())).length;
+    const ns = NS_SEMS.reduce((a, [k]) => a + nsRows(k).filter(x => x.g).length, 0);
+    return `옮길 것: 점수 ${sc}개 · 선택과목 ${(sel || []).length}개 · 내신 등급 ${ns}개`;
+  };
+  // 링크는 남이 만든 것일 수 있어서 내신은 형태를 걸러서 받음
+  function nsClean(v) {
+    const out = {};
+    for (const [k] of NS_SEMS) if (Array.isArray(v?.[k])) out[k] = v[k].slice(0, 30).map(x => {
+      const g = Math.round(+x?.g), cr = +x?.cr;
+      return { n: String(x?.n ?? "").slice(0, 40), cr: cr > 0 && cr <= 20 ? cr : 0, g: g >= 1 && g <= 5 ? g : 0, ...(x?.c ? { c: 1 } : {}) };
+    });
+    return out;
+  }
+  // 링크(또는 #s= 뒤의 코드)에서 점수·선택과목·내신을 불러옴. 읽지 못하면 오류를 던짐
+  function importCode(text) {
+    const m = String(text).match(/#s=([A-Za-z0-9+/=%]+)/);
+    const data = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m ? m[1] : String(text).trim())))));
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("bad");
+    if (Array.isArray(data._sel)) { sel = data._sel.filter(x => typeof x === "string"); saveSel(); }
+    if (data._ns) { nsData = { ...nsData, ...nsClean(data._ns) }; nsSave(); }
+    delete data._sel; delete data._ns;
+    scores = { ...loadLocal(), ...data };
+    saveLocal();
+  }
 
   // 내 성적 요약을 이미지로: 캔버스에 직접 그림 (항상 밝은 배경)
   async function saveImage() {
@@ -1936,10 +1981,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   // 개인 점수 가져오기 링크: #s=<base64 JSON>
   if (location.hash.startsWith("#s=")) {
     try {
-      const data = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3)))));
-      if (Array.isArray(data._sel)) { sel = data._sel; saveSel(); delete data._sel; }
-      scores = { ...loadLocal(), ...data };
-      saveLocal();
+      importCode(location.hash);
       setTimeout(() => { $("status").textContent = "링크로 받은 점수를 불러왔어요."; }, 0);
       history.replaceState(null, "", location.pathname);
     } catch { scores = loadLocal(); }

@@ -2,6 +2,12 @@
  "report_url": "https://forms.gle/z3MFfNft1ULjnNhc8",
  "items": [
   {
+   "at": "2026-12-30T10:46:00+09:00",
+   "kind": "feature",
+   "title": "다른 기기로 옮기기를 새로 만듦",
+   "detail": "내신까지 함께 옮겨지고, 보내기 버튼과 받은 링크 붙여넣기 칸이 생겼어요."
+  },
+  {
    "at": "2026-12-30T10:45:00+09:00",
    "kind": "feature",
    "title": "내신: 선택과목을 눌러서 고르기",
