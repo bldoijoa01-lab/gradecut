@@ -277,11 +277,8 @@
     // Finite-population strata sizes summing to N - 1
     const G = Math.min(10, Math.max(1, N - 1));
     const strataN = [];
-    let rem = Math.max(0, N - 1);
-    for (let g = 0; g < G; g++) {
-      const ng = g === G - 1 ? rem : Math.round((N - 1) / G);
-      strataN.push(ng); rem -= ng;
-    }
+    // 인원을 고르게 나눔 (예전엔 올림해서 앞 그룹에 몰아주고 남는 걸 맨 위 그룹에 줘서, 중간 상위권 인원이 절반으로 세어졌음)
+    for (let g = 0; g < G; g++) strataN.push(Math.round((N - 1) * (g + 1) / G) - Math.round((N - 1) * g / G));
 
     const cutP = fp > 0 ? 1 - fp / N : 2;
     // 정확히 아는 점수-석차(anchors: [[점수, 석차], ...])에 맞추기: 그 점수의 기말 위치(1 - (석차-0.5)/N)에서 모델 점수가 실제 점수가 되도록
