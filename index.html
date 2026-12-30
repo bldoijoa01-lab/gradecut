@@ -68,7 +68,7 @@ h1 span{color:var(--omr)}
 .ss-tbl td.gd b.ach{font-size:1.15rem;color:#d81e1e;margin:0 0 0 4px}
 .ns-chart{display:block;width:100%;height:auto;margin-top:10px;font:600 10px var(--mono)}
 .ns-chart text{fill:var(--muted)}.ns-chart text.v{fill:var(--ink)}.ns-chart line.g{stroke:var(--rule)}
-.ns-chart polyline{fill:none;stroke-linejoin:round}.ns-chart polyline.sem{stroke:var(--omr);stroke-width:2.5}.ns-chart polyline.acc{stroke:var(--me);stroke-width:1.6;stroke-dasharray:4 3}
+.ns-chart polyline{fill:none;stroke-linejoin:round}.ns-chart polyline.sem{stroke:var(--omr);stroke-width:2.5}.ns-chart polyline.cum{stroke:var(--me);stroke-width:1.6;stroke-dasharray:4 3}
 .ns-chart circle{fill:var(--omr);stroke:var(--surface);stroke-width:2}
 .ns-leg{font-size:.72rem;color:var(--muted);margin:2px 0 8px}.ns-leg span{display:inline-block;width:14px;height:0;vertical-align:middle;margin:0 4px 0 8px;border-top:2.5px solid var(--omr)}.ns-leg span.a{border-top:2px dashed var(--me)}
 .ns-sem{border-top:1px solid var(--rule);padding:10px 0}.ns-sem summary{cursor:pointer;font-weight:700}.ns-sem summary em{float:right;font:600 .95rem var(--mono);color:var(--omr)}
@@ -488,7 +488,7 @@ h1 span{color:var(--omr)}
 .acc.a0{color:var(--muted);background:var(--bg);border-color:var(--rule)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .acc:not(.a0){color:#ffe27a;background:rgba(255,214,90,.14);border-color:rgba(255,214,90,.45)}}
 :root[data-theme="dark"] .acc:not(.a0){color:#ffe27a;background:rgba(255,214,90,.14);border-color:rgba(255,214,90,.45)}
-.legend .acc{cursor:default}
+.legend .acc{cursor:default;white-space:normal}   /* 긴 배지: 좁은 화면·대체 글꼴에서도 줄바꿈 */
 .toprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .toprow h1{white-space:nowrap}
 .themes{position:relative;display:inline-grid;grid-template-columns:repeat(3,1fr);flex:none;padding:3px;gap:0;border-radius:999px;background:var(--surface);border:1.5px solid var(--omr);box-shadow:0 2px 8px rgba(212,61,99,.15)}
@@ -1605,7 +1605,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const xs = per.map((x, i) => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${x.k}</text>`).join("");
     const label = `내신 추이. ` + pts.map(p => `${p[2].k} ${p[2].avg.toFixed(2)}`).join(", ") + `. 누적 ${acc[acc.length - 1][2].toFixed(2)}`;
     return `<svg class="ns-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${grid}${xs}
-      <polyline class="acc" points="${line(acc)}"/><polyline class="sem" points="${line(pts)}"/>
+      <polyline class="cum" points="${line(acc)}"/><polyline class="sem" points="${line(pts)}"/>
       ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5"><title>${p[2].name} ${p[2].avg.toFixed(2)} (${p[2].cr}학점)</title></circle><text class="v" x="${p[0]}" y="${p[1] - 9}" text-anchor="middle">${p[2].avg.toFixed(2)}</text>`).join("")}
       </svg><p class="ns-leg"><span class="s"></span>학기 평균 <span class="a"></span>누적 총 내신 · 위로 갈수록 좋음 · 세로축은 내 등급 범위에 맞춤</p>`;
   }

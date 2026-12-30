@@ -109,9 +109,14 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   {
     const p = await open(b, { width: 390, store: { 'gradecut-my-electives': '[]', 'gradecut-my-scores': scores({ '2026-2mid-hwaeon': '73.1' }) } });
     await p.waitForTimeout(2900);
-    const segs = () => p.evaluate(() => { const bar = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('화법')).querySelector('.gprob .sp-bar'); const W = bar.getBoundingClientRect().width; return [...bar.children].map(i => i.getBoundingClientRect().width / W * 100); });
+    // 화면을 그릴 때마다(rAF) 페이지 안에서 재서, 느린 CI에서도 움직이는 중간값을 놓치지 않음
+    await p.evaluate(() => { window.__seq = []; const tick = () => {
+      const bar = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('화법'))?.querySelector('.gprob .sp-bar'), W = bar?.getBoundingClientRect().width;
+      if (W) window.__seq.push([...bar.children].map(i => i.getBoundingClientRect().width / W * 100));
+      if (window.__seq.length < 600) requestAnimationFrame(tick); }; tick(); });
     await p.fill('[data-score="2026-2mid-hwaeon"]', '56'); await p.press('[data-score="2026-2mid-hwaeon"]', 'Enter');
-    const seq = []; for (let i = 0; i < 16; i++) { seq.push(await segs()); await p.waitForTimeout(50); }   // 다시 그린 뒤 시작하므로 여러 번 재 봄
+    await p.waitForTimeout(1500);
+    const seq = await p.evaluate(() => window.__seq);
     const end = seq[seq.length - 1], mids = seq.filter(x => x[1] < 99 && x[1] > end[1] + 1);
     check('확률 막대: 움직이는 중에도 합 100%', seq.every(x => Math.abs(x.reduce((a, b) => a + b, 0) - 100) < 1.5));
     check('확률 막대: 2등급 100% → 중간값 → 끝값', mids.length > 0, `중간 ${mids.map(x => Math.round(x[1])).join(',')} 끝 ${Math.round(end[1])}`);
