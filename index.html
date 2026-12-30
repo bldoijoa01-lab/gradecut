@@ -72,7 +72,10 @@ h1 span{color:var(--omr)}
 .ns-chart circle{fill:var(--omr);stroke:var(--surface);stroke-width:2}
 .ns-leg{font-size:.72rem;color:var(--muted);margin:2px 0 8px}.ns-leg span{display:inline-block;width:14px;height:0;vertical-align:middle;margin:0 4px 0 8px;border-top:2.5px solid var(--omr)}.ns-leg span.a{border-top:2px dashed var(--me)}
 .ns-sem{border-top:1px solid var(--rule);padding:10px 0}.ns-sem summary{cursor:pointer;font-weight:700}.ns-sem summary em{float:right;font:600 .95rem var(--mono);color:var(--omr)}
-.ns-row{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 5.4em auto;gap:6px;margin:8px 0}
+.ns-row{display:grid;grid-template-columns:minmax(0,1fr) 3.4em auto;gap:6px;margin:12px 0}
+.ns-g{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ns-g button{font:700 1rem var(--mono);min-height:42px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--muted);cursor:pointer;touch-action:manipulation}
+.ns-g button[aria-pressed="true"]{background:var(--omr);border-color:var(--omr);color:var(--on-fill)}
 .ns-row .nsin{font:inherit;font-size:.88rem;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
 .ss-tbl td.gd small{display:block;font-size:.66rem;line-height:1.1}
 @media (max-width:480px){.ss-tbl{font-size:.74rem}.ss-tbl td,.ss-tbl th{padding-left:3px;padding-right:3px}.ss-tbl td input.myin{width:3.2em;min-width:0;padding:4px 3px}.ss-tbl td.gd b.ach{margin-left:5px}}
@@ -1598,13 +1601,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       const body = rows.map((x, i) => `<div class="ns-row">
         <input class="nsin" data-ns="${k}" data-i="${i}" data-f="n" value="${esc(x.n)}" aria-label="${name} 과목 이름" placeholder="선택과목" list="ns-subs">
         <input class="nsin" data-ns="${k}" data-i="${i}" data-f="cr" value="${x.cr || ""}" inputmode="numeric" aria-label="${name} ${esc(x.n)} 학점" placeholder="학점">
-        <select class="nsin" data-ns="${k}" data-i="${i}" data-f="g" aria-label="${name} ${esc(x.n)} 등급">${[0, 1, 2, 3, 4, 5].map(g => `<option value="${g}"${g === x.g ? " selected" : ""}>${g ? g + "등급" : "—"}</option>`).join("")}</select>
-        <button class="icon" type="button" data-nsdel="${k}" data-i="${i}" aria-label="${esc(x.n)} 삭제">✕</button></div>`).join("");
+        <button class="icon" type="button" data-nsdel="${k}" data-i="${i}" aria-label="${esc(x.n)} 삭제">✕</button>
+        <div class="ns-g" role="group" aria-label="${name} ${esc(x.n)} 등급">${[1, 2, 3, 4, 5].map(g => `<button type="button" data-nsg="${g}" data-k="${k}" data-i="${i}" aria-pressed="${g === x.g}">${g}</button>`).join("")}</div></div>`).join("");
       return `<details class="ns-sem" data-nssem="${k}"${nsOpen.has(k) ? " open" : ""}><summary>${name}<em data-nsavg="${k}">${nsTxt(a.avg)}</em></summary>${body}
         <button class="icon" type="button" data-nsadd="${k}">+ 과목 추가</button></details>`;
     }).join("");
     return `<div class="board"><datalist id="ns-subs">${NS_ELECT.map(n => `<option value="${esc(n)}">`).join("")}</datalist><div id="nsHead">${nsHeadHtml()}</div>${sems}
-      <p class="ss-miss">성적표의 <b>석차등급</b>을 넣어요. 성취도만 나오는 과목(체육·예술·융합선택 등)은 지우거나 '—'로 두세요. 이 브라우저에만 저장돼요.</p></div>`;
+      <p class="ss-miss">성적표의 <b>석차등급</b>을 눌러 골라요(다시 누르면 지워져요). 성취도만 나오는 과목(체육·예술·융합선택 등)은 비워 두세요. 이 브라우저에만 저장돼요.</p></div>`;
   }
   const NS_ELECT = ["소프트웨어와 생활", "지식 재산 일반", "주제 탐구 독서", "기하", "경제 수학", "인공지능 수학", "영어 발표와 토론", "세계 문화와 영어", "세계시민과 지리", "기후변화와 지속가능한 세계", "세계사", "정치", "경제", "사회문제 탐구", "윤리와 사상", "윤리문제 탐구", "물리학", "화학", "생명과학", "지구과학", "중국어", "일본어", "문학과 영상", "미적분Ⅱ", "전자기와 양자", "화학 반응의 세계", "생물의 유전", "행성우주과학", "창의 공학 설계", "데이터 과학", "영미 문학 읽기", "한국지리 탐구", "여행지리", "동아시아사 역사 기행", "역사로 탐구하는 현대 세계", "사회와 문화", "법과 사회", "현대사회와 윤리", "인문학과 윤리", "과학의 역사와 문화", "기후변화와 환경생태", "융합과학 탐구", "물리 세미나", "화학 세미나", "생명과학 세미나", "지구과학 세미나", "중국 문화", "일본 문화", "독서 토론과 글쓰기", "수학과제 탐구", "미디어 영어"];   // 편성표의 선택과목 (이름 칸 자동완성)
   const nsOpen = new Set(["2-2"]);
@@ -1617,7 +1620,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const em = document.querySelector(`[data-nsavg="${k}"]`); if (em) em.textContent = nsTxt(nsAvg(rows).avg);
   };
   document.addEventListener("input", e => { const d = e.target.dataset; if (d?.ns && d.f !== "g") nsEdit(d.ns, +d.i, d.f, e.target.value); });
-  document.addEventListener("change", e => { const d = e.target.dataset; if (d?.ns && d.f === "g") nsEdit(d.ns, +d.i, d.f, e.target.value); });
+  // 등급은 1~5 버튼을 눌러 바로 고름 (다시 누르면 지움). 화면을 다시 그리지 않아 스크롤이 그대로
+  document.addEventListener("click", e => {
+    const t = e.target.closest?.("[data-nsg]"); if (!t) return;
+    const d = t.dataset, g = t.getAttribute("aria-pressed") === "true" ? 0 : +d.nsg;
+    t.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.nsg === g));
+    nsEdit(d.k, +d.i, "g", g);
+  });
   document.addEventListener("toggle", e => { const k = e.target.dataset?.nssem; if (k) e.target.open ? nsOpen.add(k) : nsOpen.delete(k); }, true);
   document.addEventListener("click", e => {
     const t = e.target.closest?.("[data-nsadd],[data-nsdel]"); if (!t) return;

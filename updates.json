@@ -2,6 +2,12 @@
  "report_url": "https://forms.gle/z3MFfNft1ULjnNhc8",
  "items": [
   {
+   "at": "2026-12-30T10:44:00+09:00",
+   "kind": "feature",
+   "title": "내신 등급을 버튼으로 선택",
+   "detail": "1~5 버튼을 눌러 바로 고를 수 있어요. 다시 누르면 지워져요."
+  },
+  {
    "at": "2026-12-30T10:43:30+09:00",
    "kind": "feature",
    "title": "내신 과목을 교육과정 편성표에 맞춤",
