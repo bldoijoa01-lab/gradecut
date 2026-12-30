@@ -2,6 +2,12 @@
  "report_url": "https://forms.gle/z3MFfNft1ULjnNhc8",
  "items": [
   {
+   "at": "2026-12-30T10:43:00+09:00",
+   "kind": "feature",
+   "title": "내신 탭에 추이 그래프",
+   "detail": "학기별 평균(실선)과 누적 총 내신(점선)을 그래프로 보여 줘요."
+  },
+  {
    "at": "2026-12-30T10:42:30+09:00",
    "kind": "feature",
    "title": "내신 탭: 1학년부터 총 내신 보기",
