@@ -2,6 +2,12 @@
  "report_url": "https://forms.gle/z3MFfNft1ULjnNhc8",
  "items": [
   {
+   "at": "2026-12-30T10:48:00+09:00",
+   "kind": "feature",
+   "title": "내신 그래프가 내 범위에 맞춰 확대",
+   "detail": "작은 변동도 보이도록 세로축을 각자의 등급 범위에 맞춰요."
+  },
+  {
    "at": "2026-12-30T10:47:00+09:00",
    "kind": "feature",
    "title": "내신 화면에 옮기기 바로가기",

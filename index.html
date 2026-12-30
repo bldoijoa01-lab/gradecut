@@ -1588,19 +1588,26 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   function nsChart(per) {
     if (!per.some(x => x.cr)) return "";
     const W = 340, H = 190, L = 34, R = 18, T = 20, B = 28;
-    const lo = 1, hi = Math.min(5, Math.max(3, Math.ceil(Math.max(...per.filter(x => x.cr).map(x => x.avg)))));
-    const X = i => L + i * (W - L - R) / (per.length - 1), Y = v => T + (v - lo) / (hi - lo) * (H - T - B);
+    const X = i => L + i * (W - L - R) / (per.length - 1);
     let sum = 0, cr = 0;
     const pts = [], acc = [];
-    per.forEach((x, i) => { if (!x.cr) return; sum += x.sum; cr += x.cr; pts.push([X(i), Y(x.avg), x]); acc.push([X(i), Y(sum / cr), sum / cr]); });
+    per.forEach((x, i) => { if (!x.cr) return; sum += x.sum; cr += x.cr; pts.push([X(i), x.avg, x]); acc.push([X(i), sum / cr, sum / cr]); });
+    // 세로축은 내 값 범위에 맞춰 확대: 1등급대의 0.1 차이도 눈에 보이게 (최소 폭 0.3)
+    const vals = pts.concat(acc).map(p => p[1]), min = Math.min(...vals), max = Math.max(...vals);
+    const span = Math.max(0.3, (max - min) * 1.3), mid = (min + max) / 2;
+    const from = Math.max(1, Math.min(5 - span, mid - span / 2)), to = Math.min(5, from + span);
+    const step = [0.1, 0.2, 0.5, 1].find(v => (to - from) / v <= 5) || 1;
+    const lo = Math.floor(from / step + 1e-9) * step, hi = Math.min(5, Math.ceil(to / step - 1e-9) * step);
+    const Y = v => T + (v - lo) / (hi - lo) * (H - T - B);
+    for (const p of pts.concat(acc)) p[1] = Y(p[1]);
     const line = a => a.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-    const grid = Array.from({ length: hi - lo + 1 }, (_, k) => lo + k).map(g => `<line class="g" x1="${L}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}"/><text x="${L - 7}" y="${Y(g) + 3.5}" text-anchor="end">${g}</text>`).join("");
+    const grid = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, k) => +(lo + k * step).toFixed(2)).map(g => `<line class="g" x1="${L}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}"/><text x="${L - 7}" y="${Y(g) + 3.5}" text-anchor="end">${g}</text>`).join("");
     const xs = per.map((x, i) => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${x.k}</text>`).join("");
     const label = `내신 추이. ` + pts.map(p => `${p[2].k} ${p[2].avg.toFixed(2)}`).join(", ") + `. 누적 ${acc[acc.length - 1][2].toFixed(2)}`;
     return `<svg class="ns-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${grid}${xs}
       <polyline class="acc" points="${line(acc)}"/><polyline class="sem" points="${line(pts)}"/>
       ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5"><title>${p[2].name} ${p[2].avg.toFixed(2)} (${p[2].cr}학점)</title></circle><text class="v" x="${p[0]}" y="${p[1] - 9}" text-anchor="middle">${p[2].avg.toFixed(2)}</text>`).join("")}
-      </svg><p class="ns-leg"><span class="s"></span>학기 평균 <span class="a"></span>누적 총 내신 · 위로 갈수록 좋음</p>`;
+      </svg><p class="ns-leg"><span class="s"></span>학기 평균 <span class="a"></span>누적 총 내신 · 위로 갈수록 좋음 · 세로축은 내 등급 범위에 맞춤</p>`;
   }
   function nsHeadHtml() {
     const per = NS_SEMS.map(([k, name]) => ({ k, name, ...nsAvg(nsRows(k)) })), has = per.filter(x => x.cr);
