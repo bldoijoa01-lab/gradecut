@@ -1628,7 +1628,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       return `<details class="ns-sem" data-nssem="${k}"${nsOpen.has(k) ? " open" : ""}><summary>${name}<em data-nsavg="${k}">${nsTxt(a.avg)}</em></summary>${picker}${body}
         <button class="icon" type="button" data-nsadd="${k}">+ 목록에 없는 과목 추가</button></details>`;
     }).join("");
-    return `<div class="board"><div id="nsHead">${nsHeadHtml()}</div>${sems}
+    return `<div class="board"><div id="nsHead">${nsHeadHtml()}</div><button class="btn ghost" type="button" data-nsmove>📱 다른 기기로 옮기기</button>${sems}
       <p class="ss-miss">성적표의 <b>석차등급</b>을 눌러 골라요(다시 누르면 지워져요). 성취도만 나오는 과목(체육·예술·융합선택 등)은 비워 두세요. 이 브라우저에만 저장돼요.</p></div>`;
   }
   // 학교 편성표의 선택과목: [이름, 교과, 융합선택이면 1(석차등급 없이 성취도만)]. pick = 고르는 개수
@@ -1667,6 +1667,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const i = rows.findIndex(x => nsNorm(x.n) === nsNorm(n));
     if (i >= 0) rows.splice(i, 1); else rows.push({ n, cr: 3, g: 0 });
     nsData[k] = rows; nsSave(); render();
+  });
+
+  // 옮기기 칸은 화면 맨 아래에 있어서, 내신 위쪽 버튼으로 바로 열고 내려감
+  document.addEventListener("click", e => {
+    if (!e.target.closest?.("[data-nsmove]")) return;
+    if ($("move").hidden) $("moveBtn").click();
+    $("move").scrollIntoView({ block: "center", behavior: "smooth" });
   });
 
   function renderCore() {

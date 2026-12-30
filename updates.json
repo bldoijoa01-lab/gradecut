@@ -2,6 +2,12 @@
  "report_url": "https://forms.gle/z3MFfNft1ULjnNhc8",
  "items": [
   {
+   "at": "2026-12-30T10:47:00+09:00",
+   "kind": "feature",
+   "title": "내신 화면에 옮기기 바로가기",
+   "detail": "내신 위쪽 버튼으로 다른 기기로 옮기기를 바로 열 수 있어요."
+  },
+  {
    "at": "2026-12-30T10:46:00+09:00",
    "kind": "feature",
    "title": "다른 기기로 옮기기를 새로 만듦",
