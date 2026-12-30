@@ -73,6 +73,10 @@ h1 span{color:var(--omr)}
 .ns-leg{font-size:.72rem;color:var(--muted);margin:2px 0 8px}.ns-leg span{display:inline-block;width:14px;height:0;vertical-align:middle;margin:0 4px 0 8px;border-top:2.5px solid var(--omr)}.ns-leg span.a{border-top:2px dashed var(--me)}
 .ns-sem{border-top:1px solid var(--rule);padding:10px 0}.ns-sem summary{cursor:pointer;font-weight:700}.ns-sem summary em{float:right;font:600 .95rem var(--mono);color:var(--omr)}
 .ns-row{display:grid;grid-template-columns:minmax(0,1fr) 3.4em auto;gap:6px;margin:12px 0}
+.ns-row{grid-template-columns:minmax(0,1fr) auto}.ns-row.cus{grid-template-columns:minmax(0,1fr) 3.4em auto}
+.ns-n{align-self:center;font-weight:700}.ns-n small{font-weight:500;color:var(--muted);margin-left:6px}.ns-only{grid-column:1/-1;color:var(--muted);font-size:.76rem}
+.ns-pick{margin:8px 0 4px;padding:10px;border-radius:10px;background:var(--omr-soft)}.ns-pick p{margin:0 0 6px;font-size:.82rem}.ns-pick p em{float:right;font:700 .9rem var(--mono);color:var(--omr)}
+.ns-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.ns-grp span{width:100%;font-size:.7rem;color:var(--muted)}.ns-grp .pchip:disabled{opacity:.35;cursor:default}
 .ns-g{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .ns-g button{font:700 1rem var(--mono);min-height:42px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--muted);cursor:pointer;touch-action:manipulation}
 .ns-g button[aria-pressed="true"]{background:var(--omr);border-color:var(--omr);color:var(--on-fill)}
@@ -1551,13 +1555,13 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   const NS_BASE = {
     "1-1": [["공통국어1", 4], ["공통수학1", 4], ["공통영어1", 4], ["한국사1", 3], ["통합사회1", 4], ["통합과학1", 4], ["기술·가정/정보", 3]],
     "1-2": [["공통국어2", 4], ["공통수학2", 4], ["공통영어2", 4], ["한국사2", 3], ["통합사회2", 4], ["통합과학2", 4], ["정보/기술·가정", 3]],
-    "2-1": [["문학", 4], ["대수", 4], ["영어Ⅰ", 4], ["", 3], ["", 3], ["", 3], ["", 3]],   // 빈칸은 택4 선택과목
-    "3-1": [["독서와 작문", 3], ["확률과 통계", 3], ["심화 영어", 3], ["", 3], ["", 3], ["", 3], ["", 3], ["", 3]],   // 빈칸은 택5
+    "2-1": [["문학", 4], ["대수", 4], ["영어Ⅰ", 4]],
+    "3-1": [["독서와 작문", 3], ["확률과 통계", 3], ["심화 영어", 3]],
   };
   let nsData = (() => { try { const v = JSON.parse(localStorage.getItem(NSKEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } })();
   const nsSave = () => { try { localStorage.setItem(NSKEY, JSON.stringify(nsData)); } catch {} };
   function nsRows(key) {
-    if (Array.isArray(nsData[key])) return nsData[key];
+    if (Array.isArray(nsData[key])) return nsData[key].filter(x => x.n || x.g || x.c);   // 예전 기본 빈칸은 버림
     const row = (n, cr) => ({ n, cr, g: 0 });
     if (key !== "2-2") return (NS_BASE[key] || []).map(x => row(x[0], x[1]));
     // 2-2는 지금 학기: 공통 과목 + 고른 선택과목
@@ -1598,18 +1602,29 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   function nsHtml() {
     const sems = NS_SEMS.map(([k, name]) => {
       const rows = nsRows(k), a = nsAvg(rows);
-      const body = rows.map((x, i) => `<div class="ns-row">
-        <input class="nsin" data-ns="${k}" data-i="${i}" data-f="n" value="${esc(x.n)}" aria-label="${name} 과목 이름" placeholder="선택과목" list="ns-subs">
-        <input class="nsin" data-ns="${k}" data-i="${i}" data-f="cr" value="${x.cr || ""}" inputmode="numeric" aria-label="${name} ${esc(x.n)} 학점" placeholder="학점">
-        <button class="icon" type="button" data-nsdel="${k}" data-i="${i}" aria-label="${esc(x.n)} 삭제">✕</button>
-        <div class="ns-g" role="group" aria-label="${name} ${esc(x.n)} 등급">${[1, 2, 3, 4, 5].map(g => `<button type="button" data-nsg="${g}" data-k="${k}" data-i="${i}" aria-pressed="${g === x.g}">${g}</button>`).join("")}</div></div>`).join("");
-      return `<details class="ns-sem" data-nssem="${k}"${nsOpen.has(k) ? " open" : ""}><summary>${name}<em data-nsavg="${k}">${nsTxt(a.avg)}</em></summary>${body}
-        <button class="icon" type="button" data-nsadd="${k}">+ 과목 추가</button></details>`;
+      const P = NS_PICK[k], got = P ? rows.filter(x => nsOpt(k, x.n)).length : 0;
+      const groups = P ? [...new Set(P.o.map(o => o[1]))] : [];
+      const picker = P ? `<div class="ns-pick"><p><b>선택과목</b> 눌러서 고르기 <em>${got}/${P.pick}</em></p>${groups.map(gr => `<div class="ns-grp"><span>${esc(gr.replace("･", "·"))}</span>${P.o.filter(o => o[1] === gr).map(o => {
+          const on = rows.some(x => nsNorm(x.n) === nsNorm(o[0]));
+          return `<button type="button" class="pchip" data-nspick="${k}" data-n="${esc(o[0])}" aria-pressed="${on}"${!on && got >= P.pick ? " disabled" : ""}>${esc(o[0])}</button>`; }).join("")}</div>`).join("")}</div>` : "";
+      const body = rows.map((x, i) => {
+        const o = nsOpt(k, x.n), only = o && o[2];
+        const head = x.c ? `<input class="nsin" data-ns="${k}" data-i="${i}" data-f="n" value="${esc(x.n)}" aria-label="${name} 과목 이름" placeholder="과목 이름">
+          <input class="nsin" data-ns="${k}" data-i="${i}" data-f="cr" value="${x.cr || ""}" inputmode="numeric" aria-label="${name} ${esc(x.n)} 학점" placeholder="학점">`
+          : `<span class="ns-n">${esc(x.n)}<small>${x.cr}학점</small></span>`;
+        return `<div class="ns-row${x.c ? " cus" : ""}">${head}<button class="icon" type="button" data-nsdel="${k}" data-i="${i}" aria-label="${esc(x.n)} 삭제">✕</button>
+        ${only ? `<small class="ns-only">성취도만 나오는 과목이라 내신 평균에 안 들어가요</small>` : `<div class="ns-g" role="group" aria-label="${name} ${esc(x.n)} 등급">${[1, 2, 3, 4, 5].map(g => `<button type="button" data-nsg="${g}" data-k="${k}" data-i="${i}" aria-pressed="${g === x.g}">${g}</button>`).join("")}</div>`}</div>`;
+      }).join("");
+      return `<details class="ns-sem" data-nssem="${k}"${nsOpen.has(k) ? " open" : ""}><summary>${name}<em data-nsavg="${k}">${nsTxt(a.avg)}</em></summary>${picker}${body}
+        <button class="icon" type="button" data-nsadd="${k}">+ 목록에 없는 과목 추가</button></details>`;
     }).join("");
-    return `<div class="board"><datalist id="ns-subs">${NS_ELECT.map(n => `<option value="${esc(n)}">`).join("")}</datalist><div id="nsHead">${nsHeadHtml()}</div>${sems}
+    return `<div class="board"><div id="nsHead">${nsHeadHtml()}</div>${sems}
       <p class="ss-miss">성적표의 <b>석차등급</b>을 눌러 골라요(다시 누르면 지워져요). 성취도만 나오는 과목(체육·예술·융합선택 등)은 비워 두세요. 이 브라우저에만 저장돼요.</p></div>`;
   }
-  const NS_ELECT = ["소프트웨어와 생활", "지식 재산 일반", "주제 탐구 독서", "기하", "경제 수학", "인공지능 수학", "영어 발표와 토론", "세계 문화와 영어", "세계시민과 지리", "기후변화와 지속가능한 세계", "세계사", "정치", "경제", "사회문제 탐구", "윤리와 사상", "윤리문제 탐구", "물리학", "화학", "생명과학", "지구과학", "중국어", "일본어", "문학과 영상", "미적분Ⅱ", "전자기와 양자", "화학 반응의 세계", "생물의 유전", "행성우주과학", "창의 공학 설계", "데이터 과학", "영미 문학 읽기", "한국지리 탐구", "여행지리", "동아시아사 역사 기행", "역사로 탐구하는 현대 세계", "사회와 문화", "법과 사회", "현대사회와 윤리", "인문학과 윤리", "과학의 역사와 문화", "기후변화와 환경생태", "융합과학 탐구", "물리 세미나", "화학 세미나", "생명과학 세미나", "지구과학 세미나", "중국 문화", "일본 문화", "독서 토론과 글쓰기", "수학과제 탐구", "미디어 영어"];   // 편성표의 선택과목 (이름 칸 자동완성)
+  // 학교 편성표의 선택과목: [이름, 교과, 융합선택이면 1(석차등급 없이 성취도만)]. pick = 고르는 개수
+  const NS_PICK = {"2-1":{"pick":4,"o":[["소프트웨어와 생활","기술･가정/정보",1],["지식 재산 일반","기술･가정/정보",1],["주제 탐구 독서","국어",0],["기하","수학",0],["경제 수학","수학",0],["인공지능 수학","수학",0],["영어 발표와 토론","영어",0],["세계 문화와 영어","영어",1],["세계시민과 지리","사회",0],["기후변화와 지속가능한 세계","사회",1],["세계사","사회",0],["정치","사회",0],["경제","사회",0],["사회문제 탐구","사회",1],["윤리와 사상","사회",0],["윤리문제 탐구","사회",1],["물리학","과학",0],["화학","과학",0],["생명과학","과학",0],["지구과학","과학",0],["중국어","제2외국어/한문",0],["일본어","제2외국어/한문",0]]},"2-2":{"pick":5,"o":[["주제 탐구 독서","국어",0],["기하","수학",0],["경제 수학","수학",0],["인공지능 수학","수학",0],["영어 발표와 토론","영어",0],["세계 문화와 영어","영어",1],["세계시민과 지리","사회",0],["기후변화와 지속가능한 세계","사회",1],["세계사","사회",0],["정치","사회",0],["경제","사회",0],["사회문제 탐구","사회",1],["윤리와 사상","사회",0],["윤리문제 탐구","사회",1],["중국어","제2외국어/한문",0],["일본어","제2외국어/한문",0],["역학과 에너지","과학",0],["물질과 에너지","과학",0],["세포와 물질대사","과학",0],["지구시스템과학","과학",0],["로봇과 공학세계","기술･가정/정보",0],["인공지능 기초","기술･가정/정보",0],["중국어 회화","제2외국어/한문",0],["일본어 회화","제2외국어/한문",0]]},"3-1":{"pick":5,"o":[["문학과 영상","국어",0],["미적분Ⅱ","수학",0],["전자기와 양자","과학",0],["화학 반응의 세계","과학",0],["생물의 유전","과학",0],["행성우주과학","과학",0],["창의 공학 설계","기술･가정/정보",1],["데이터 과학","기술･가정/정보",0],["영미 문학 읽기","영어",0],["한국지리 탐구","사회",0],["여행지리","사회",1],["동아시아사 역사 기행","사회",0],["역사로 탐구하는 현대 세계","사회",1],["사회와 문화","사회",0],["법과 사회","사회",0],["현대사회와 윤리","사회",0],["인문학과 윤리","사회",0],["과학의 역사와 문화","과학",1],["기후변화와 환경생태","과학",1],["융합과학 탐구","과학",1],["물리 세미나","과학",0],["화학 세미나","과학",0],["생명과학 세미나","과학",0],["지구과학 세미나","과학",0],["중국 문화","제2외국어/한문",1],["일본 문화","제2외국어/한문",1],["독서 토론과 글쓰기","국어",1],["수학과제 탐구","수학",1],["미디어 영어","영어",1]]}};
+  const nsNorm = n => String(n || "").replace(/\s+/g, "");
+  const nsOpt = (k, n) => NS_PICK[k]?.o.find(o => nsNorm(o[0]) === nsNorm(n));
   const nsOpen = new Set(["2-2"]);
   const nsEdit = (k, i, f, v) => {
     const rows = nsRows(k).map(x => ({ ...x }));
@@ -1631,7 +1646,16 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   document.addEventListener("click", e => {
     const t = e.target.closest?.("[data-nsadd],[data-nsdel]"); if (!t) return;
     const k = t.dataset.nsadd || t.dataset.nsdel, rows = nsRows(k).map(x => ({ ...x }));
-    if (t.dataset.nsadd) rows.push({ n: "", cr: 3, g: 0 }); else rows.splice(+t.dataset.i, 1);
+    if (t.dataset.nsadd) rows.push({ n: "", cr: 3, g: 0, c: 1 }); else rows.splice(+t.dataset.i, 1);
+    nsData[k] = rows; nsSave(); render();
+  });
+
+  // 선택과목 칩: 누르면 과목이 추가·삭제됨
+  document.addEventListener("click", e => {
+    const t = e.target.closest?.("[data-nspick]"); if (!t) return;
+    const k = t.dataset.nspick, n = t.dataset.n, rows = nsRows(k).map(x => ({ ...x }));
+    const i = rows.findIndex(x => nsNorm(x.n) === nsNorm(n));
+    if (i >= 0) rows.splice(i, 1); else rows.push({ n, cr: 3, g: 0 });
     nsData[k] = rows; nsSave(); render();
   });
 

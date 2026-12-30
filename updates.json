@@ -2,6 +2,12 @@
  "report_url": "https://forms.gle/z3MFfNft1ULjnNhc8",
  "items": [
   {
+   "at": "2026-12-30T10:45:00+09:00",
+   "kind": "feature",
+   "title": "내신: 선택과목을 눌러서 고르기",
+   "detail": "2학년 1·2학기와 3학년 1학기 선택과목을 버튼으로 골라요. 고른 과목만 등급 칸이 생겨요."
+  },
+  {
    "at": "2026-12-30T10:44:00+09:00",
    "kind": "feature",
    "title": "내신 등급을 버튼으로 선택",
