@@ -66,6 +66,11 @@ h1 span{color:var(--omr)}
 .ss-tbl td.gd.g1 b,.ss-tbl td.gd.g2 b{color:var(--omr)}
 .ss-tbl td small{color:var(--muted);font-family:var(--sans)}
 .ss-tbl td.gd b.ach{font-size:1.15rem;color:#d81e1e;margin:0 0 0 4px}
+.ns-bar{display:grid;grid-template-columns:2.6em 1fr 3em;gap:8px;align-items:center;margin:6px 0;font:600 .8rem var(--mono)}
+.ns-bar i{display:block;height:10px;border-radius:999px;background:var(--rule);overflow:hidden}.ns-bar i b{display:block;height:100%;background:var(--omr)}.ns-bar em{font-style:normal;text-align:right}
+.ns-sem{border-top:1px solid var(--rule);padding:10px 0}.ns-sem summary{cursor:pointer;font-weight:700}.ns-sem summary em{float:right;font:600 .95rem var(--mono);color:var(--omr)}
+.ns-row{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 5.4em auto;gap:6px;margin:8px 0}
+.ns-row .nsin{font:inherit;font-size:.88rem;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
 .ss-tbl td.gd small{display:block;font-size:.66rem;line-height:1.1}
 @media (max-width:480px){.ss-tbl{font-size:.74rem}.ss-tbl td,.ss-tbl th{padding-left:3px;padding-right:3px}.ss-tbl td input.myin{width:3.2em;min-width:0;padding:4px 3px}.ss-tbl td.gd b.ach{margin-left:5px}}
 :root[data-theme="dark"] .ss-tbl td.gd b.ach{color:#ff5c5c}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ss-tbl td.gd b.ach{color:#ff5c5c}}
@@ -1534,15 +1539,87 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       step(now0); requestAnimationFrame(step);
     });
   }
+  // ── 내신: 1학년부터 학기별 석차등급(5등급제)을 넣으면 학점 가중 평균. 점수와 마찬가지로 이 브라우저에만 저장 ──
+  const NS = "내신", NSKEY = "gradecut-naesin";
+  const NS_SEMS = [["1-1", "1학년 1학기"], ["1-2", "1학년 2학기"], ["2-1", "2학년 1학기"], ["2-2", "2학년 2학기"], ["3-1", "3학년 1학기"]];
+  const NS_BASE = {
+    "1-1": [["공통국어1", 4], ["공통수학1", 4], ["공통영어1", 4], ["한국사1", 3], ["통합사회1", 4], ["통합과학1", 4]],
+    "1-2": [["공통국어2", 4], ["공통수학2", 4], ["공통영어2", 4], ["한국사2", 3], ["통합사회2", 4], ["통합과학2", 4]],
+    "2-1": [["문학", 4], ["대수", 4], ["영어Ⅰ", 4]],
+    "3-1": [["독서와 작문", 3], ["확률과 통계", 3], ["심화 영어", 3]],
+  };
+  let nsData = (() => { try { const v = JSON.parse(localStorage.getItem(NSKEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } })();
+  const nsSave = () => { try { localStorage.setItem(NSKEY, JSON.stringify(nsData)); } catch {} };
+  function nsRows(key) {
+    if (Array.isArray(nsData[key])) return nsData[key];
+    const row = (n, cr) => ({ n, cr, g: 0 });
+    if (key !== "2-2") return (NS_BASE[key] || []).map(x => row(x[0], x[1]));
+    // 2-2는 지금 학기: 공통 과목 + 고른 선택과목
+    const seen = new Set();
+    return docs.filter(d => /2학기 기말/.test(d.exam) && (d.common || (sel || []).includes(d.subject)) && !seen.has(d.subject) && seen.add(d.subject)).map(d => row(d.subject, parseFloat(d.cr) || 3));
+  }
+  function nsAvg(rows) {
+    let sum = 0, cr = 0;
+    for (const x of rows) if (x.g >= 1 && x.g <= 5 && x.cr > 0) { sum += x.g * x.cr; cr += x.cr; }
+    return { sum, cr, avg: cr ? sum / cr : null };
+  }
+  const nsTxt = v => v == null ? "—" : v.toFixed(2);
+  function nsHeadHtml() {
+    const per = NS_SEMS.map(([k, name]) => ({ k, name, ...nsAvg(nsRows(k)) })), has = per.filter(x => x.cr);
+    const sum = has.reduce((a, x) => a + x.sum, 0), cr = has.reduce((a, x) => a + x.cr, 0);
+    const bars = has.map(x => `<div class="ns-bar"><span>${x.k}</span><i><b style="width:${Math.max(4, (5 - x.avg) / 4 * 100)}%"></b></i><em>${nsTxt(x.avg)}</em></div>`).join("");
+    return `<div class="ss-h"><div><h2>총 내신</h2><small>5등급제 석차등급 · 학점 가중 평균</small></div>
+      <div class="sum-avg"><b><i>${nsTxt(cr ? sum / cr : null)}</i><span>${has.length}학기 · ${cr}학점</span></b></div></div>${bars || `<p class="ss-miss">아래에 학기별 등급을 넣으면 평균이 나와요.</p>`}`;
+  }
+  function nsHtml() {
+    const sems = NS_SEMS.map(([k, name]) => {
+      const rows = nsRows(k), a = nsAvg(rows);
+      const body = rows.map((x, i) => `<div class="ns-row">
+        <input class="nsin" data-ns="${k}" data-i="${i}" data-f="n" value="${esc(x.n)}" aria-label="${name} 과목 이름" placeholder="과목">
+        <input class="nsin" data-ns="${k}" data-i="${i}" data-f="cr" value="${x.cr || ""}" inputmode="numeric" aria-label="${name} ${esc(x.n)} 학점" placeholder="학점">
+        <select class="nsin" data-ns="${k}" data-i="${i}" data-f="g" aria-label="${name} ${esc(x.n)} 등급">${[0, 1, 2, 3, 4, 5].map(g => `<option value="${g}"${g === x.g ? " selected" : ""}>${g ? g + "등급" : "—"}</option>`).join("")}</select>
+        <button class="icon" type="button" data-nsdel="${k}" data-i="${i}" aria-label="${esc(x.n)} 삭제">✕</button></div>`).join("");
+      return `<details class="ns-sem" data-nssem="${k}"${nsOpen.has(k) ? " open" : ""}><summary>${name}<em data-nsavg="${k}">${nsTxt(a.avg)}</em></summary>${body}
+        <button class="icon" type="button" data-nsadd="${k}">+ 과목 추가</button></details>`;
+    }).join("");
+    return `<div class="board"><div id="nsHead">${nsHeadHtml()}</div>${sems}
+      <p class="ss-miss">성적표의 <b>석차등급</b>을 넣어요. 성취도만 나오는 과목(체육·예술·융합선택 등)은 지우거나 '—'로 두세요. 이 브라우저에만 저장돼요.</p></div>`;
+  }
+  const nsOpen = new Set(["2-2"]);
+  const nsEdit = (k, i, f, v) => {
+    const rows = nsRows(k).map(x => ({ ...x }));
+    if (!rows[i]) return;
+    rows[i][f] = f === "n" ? v : Math.max(0, parseFloat(v) || 0);
+    nsData[k] = rows; nsSave();
+    $("nsHead").innerHTML = nsHeadHtml();
+    const em = document.querySelector(`[data-nsavg="${k}"]`); if (em) em.textContent = nsTxt(nsAvg(rows).avg);
+  };
+  document.addEventListener("input", e => { const d = e.target.dataset; if (d?.ns && d.f !== "g") nsEdit(d.ns, +d.i, d.f, e.target.value); });
+  document.addEventListener("change", e => { const d = e.target.dataset; if (d?.ns && d.f === "g") nsEdit(d.ns, +d.i, d.f, e.target.value); });
+  document.addEventListener("toggle", e => { const k = e.target.dataset?.nssem; if (k) e.target.open ? nsOpen.add(k) : nsOpen.delete(k); }, true);
+  document.addEventListener("click", e => {
+    const t = e.target.closest?.("[data-nsadd],[data-nsdel]"); if (!t) return;
+    const k = t.dataset.nsadd || t.dataset.nsdel, rows = nsRows(k).map(x => ({ ...x }));
+    if (t.dataset.nsadd) rows.push({ n: "", cr: 3, g: 0 }); else rows.splice(+t.dataset.i, 1);
+    nsData[k] = rows; nsSave(); render();
+  });
+
   function renderCore() {
     if (document.activeElement?.classList.contains("myin")) { renderWaiting = true; return; }
     renderWaiting = false;
     const list = exams();
-    if (!current || (current !== SEM && !list.includes(current))) current = list.find(e => PAIR[e]) || list[0] || null;
+    if (!current || (current !== SEM && current !== NS && !list.includes(current))) current = list.find(e => PAIR[e]) || list[0] || null;
     const isSem = current === SEM, finEx = list.find(e => PAIR[e]) || null, ex = isSem ? finEx : current;
     if (isSem && !finEx) current = list[0] || null;   // 처음 열면 기말(열려 있으면)부터
     $("chips").innerHTML = (finEx ? list.flatMap(e => e === finEx ? [e, SEM] : [e]) : list).map(e => e === SEM ? `<button class="chip fin semtab" type="button" data-exam="${SEM}" aria-pressed="${isSem}">${SEM}<em class="open">한눈에</em></button>` :
-      `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("");
+      `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("")
+      + `<button class="chip" type="button" data-exam="${NS}" aria-pressed="${current === NS}">${NS}</button>`;
+    if (current === NS) {
+      $("promo").hidden = true; $("picker").hidden = true; $("summary").innerHTML = ""; $("summary").hidden = true;
+      $("semsum").innerHTML = nsHtml(); $("semsum").hidden = false;
+      $("examTitle").textContent = "내신"; $("count").textContent = ""; $("rows").innerHTML = "";
+      return;
+    }
     const finOpen = list.find(e => PAIR[e]);
     let promoClosed = false; try { promoClosed = localStorage.getItem("gradecut-promo-fin-closed") === "1"; } catch {}
     $("promo").hidden = !finOpen || current === finOpen || isSem || promoClosed;
