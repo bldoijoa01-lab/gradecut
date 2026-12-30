@@ -231,7 +231,7 @@
     const fCols = hasFinUnc ? ["r05", "r50", "r95"] : ["r50"];
     const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (finRho ? ",fr" + finRho : "") +
       (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.sd ? ",s" + fd.sd : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}${fd.anchors ? ",A" + JSON.stringify(fd.anchors) : ""}` : "") +
-      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}${pen.top ? "t" : ""}` : "");
+      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (mid.fsemstat ? "|S" + mid.fsemstat.ab + "/" + mid.fsemstat.cuts : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}${pen.top ? "t" : ""}` : "");
     if (cache && key in cache) return cache[key];
 
     const N = parseFloat(mid.n) || 0, im = invOf(mid, "r50", binsFn), jf = fin ? invOf(fin, "r50", binsFn) : im;
@@ -390,6 +390,34 @@
             }
           }
         }
+      }
+    }
+
+    // 학기말 실제 분포(mid.fsemstat = {ab:[A,B,C,D,E 비율%], cuts:[A/B,B/C,C/D,D/E]})가 있으면 모형의 모양은 두고 성취도 경계 위치를 실제에 맞춤
+    // (남들의 수행 감점까지 반영됨). 합계 눈금으로 바꿔 두므로 내 점수(중간+기말+KW×수행 감점)와 그대로 비교됨
+    if (mid.fsemstat && sets.length) {
+      const st = mid.fsemstat, K = 200 / ((mid.wt && mid.wt.written) || 50), P = (mid.wt && mid.wt.perf) || 50;
+      for (const set of sets) {
+        const L = set.s.length, pts = [];
+        let cum = 0, prev = 0;
+        for (let i = 0; i < 4; i++) {
+          cum += st.ab[i] / 100;
+          if (cum - prev < 0.005 || cum > 0.995) continue;
+          prev = cum;
+          const v = set.s[Math.min(L - 1, Math.floor((1 - cum) * L))];
+          pts.push([v, K * (st.cuts[i] - 0.5 - P)]);
+        }
+        if (!pts.length) continue;
+        pts.reverse();   // 낮은 점수부터
+        for (let i = 1; i < pts.length; i++) pts[i][0] = Math.max(pts[i][0], pts[i - 1][0] + 1e-6);
+        const lo = pts[0], hi = pts[pts.length - 1];
+        const map = x => {
+          if (x <= lo[0]) return lo[0] > 0 ? x * lo[1] / lo[0] : x;
+          if (x >= hi[0]) return hi[0] >= 200 ? hi[1] : hi[1] + (x - hi[0]) / (200 - hi[0]) * (200 - hi[1]);
+          let j = 1; while (pts[j][0] < x) j++;
+          return pts[j - 1][1] + (x - pts[j - 1][0]) / (pts[j][0] - pts[j - 1][0]) * (pts[j][1] - pts[j - 1][1]);
+        };
+        for (const arr of [set.s, ...set.strata]) for (let i = 0; i < arr.length; i++) arr[i] = map(arr[i]);
       }
     }
 
