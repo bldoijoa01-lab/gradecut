@@ -231,7 +231,7 @@
     const fCols = hasFinUnc ? ["r05", "r50", "r95"] : ["r50"];
     const key = mid.id + (mid.hiddenEst ? "~" : "") + "|" + (fin ? fin.id : "") + (finRho ? ",fr" + finRho : "") +
       (fd ? `|d${fd.dx},${fd.w},${fd.k}${fd.avg != null ? ",a" + fd.avg : ""}${fd.sd ? ",s" + fd.sd : ""}${fd.rho ? ",r" + fd.rho : ""}${fd.dxq ? ",q" + fd.dxq : ""}${fd.anchors ? ",A" + JSON.stringify(fd.anchors) : ""}` : "") +
-      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (mid.fsemstat ? "|S" + mid.fsemstat.ab + "/" + mid.fsemstat.cuts : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}${pen.top ? "t" : ""}` : "");
+      (fp ? "|P" + fp : "") + (hasMidUnc ? "|U" : "") + (opts.draws ? "|n" + opts.draws : "") + (hasFinUnc ? "|FU" : "") + (mid.fsemstat ? "|S" + mid.fsemstat.ab + "/" + mid.fsemstat.cuts + "/" + (mid.fsemstat.at || "") : "") + (pen && pen.on ? `|p${pen.d}x${pen.n}${pen.top ? "t" : ""}` : "");
     if (cache && key in cache) return cache[key];
 
     const N = parseFloat(mid.n) || 0, im = invOf(mid, "r50", binsFn), jf = fin ? invOf(fin, "r50", binsFn) : im;
@@ -396,16 +396,19 @@
       const st = mid.fsemstat, K = 200 / ((mid.wt && mid.wt.written) || 50), P = (mid.wt && mid.wt.perf) || 50;
       for (const set of sets) {
         const L = set.s.length, pts = [];
+        // [위에서부터의 누적 비율, 그 자리의 학기말 원점수]: 성취도 경계 + 정확히 아는 학기말 석차(st.at = [[원점수, 석차], ...])
+        const known = [];
         let cum = 0, prev = 0;
         for (let i = 0; i < 4; i++) {
           cum += st.ab[i] / 100;
           if (cum - prev < 0.005 || cum > 0.995) continue;
           prev = cum;
-          const v = set.s[Math.min(L - 1, Math.floor((1 - cum) * L))];
-          pts.push([v, K * (st.cuts[i] - 0.5 - P)]);
+          known.push([cum, st.cuts[i] - 0.5]);
         }
+        for (const [raw, rk] of st.at || []) known.push([(rk - 0.5) / N, raw]);
+        known.sort((a, b) => b[0] - a[0]);   // 낮은 점수부터
+        for (const [c, raw] of known) pts.push([set.s[Math.min(L - 1, Math.floor((1 - c) * L))], K * (raw - P)]);
         if (!pts.length) continue;
-        pts.reverse();   // 낮은 점수부터
         for (let i = 1; i < pts.length; i++) pts[i][0] = Math.max(pts[i][0], pts[i - 1][0] + 1e-6);
         const lo = pts[0], hi = pts[pts.length - 1];
         const map = x => {
@@ -456,11 +459,15 @@
     const res = {
       key, sets, strataN, rhos, N, mu, above, finScore, finRank, scoreAtRank: finScore,
       calDxc, shifts, scales, k0, dxc: calDxc(k0), dxc0: s0, fd,
+      known: ((mid.fsemstat && mid.fsemstat.at) || []).map(([raw, rk]) => [200 / ((mid.wt && mid.wt.written) || 50) * (raw - ((mid.wt && mid.wt.perf) || 50)), rk]),
       R: [0.10, 0.34, 0.66, 0.90].map(q => Math.floor(q * N + 0.5))
     };
     if (cache) cache[key] = res;
     return res;
   }
+
+  // 아는 학기말 석차(M.known = [[합계, 석차], ...])보다 낮은 점수면 그 석차보다 뒤인 것이 확실함
+  const rankFloor = (M, s) => (M.known || []).reduce((f, [v, r]) => (s < v - 0.05 ? Math.max(f, r + 1) : f), 1);
 
   function semProbs(M, s, sets = M.sets) {
     const out = [0, 0, 0, 0, 0], tw = sets.reduce((a, x) => a + (x.w ?? 1), 0);
@@ -486,6 +493,8 @@
         }
       }
     }
+    const floor = rankFloor(M, s);
+    for (let g = 0; g < 4; g++) if (M.R[g] < floor) { out[g + 1] += out[g]; out[g] = 0; }
     return out;
   }
 
@@ -494,7 +503,8 @@
     const items = M.sets.map(set => set.strata && M.strataN
       ? { strataPmf: strataPmf(M.N, set.strata.map(st => semP(st, s)), M.strataN) }
       : semP(set.s, s));
-    return semRank(M.N, items, ws);
+    const r = semRank(M.N, items, ws), f = rankFloor(M, s);
+    return f > 1 ? { ...r, lo: Math.max(f, r.lo), mid: Math.max(f, r.mid), hi: Math.max(f, r.hi) } : r;
   }
 
   function sensOf(v, ws = null) {

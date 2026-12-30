@@ -1867,7 +1867,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   };
   fetch("cuts.json", { cache: "no-store" }).then(r => r.json()).then(j => {
     docs = j.subjects || [];
-    for (const f of docs) if ((f.diff || f.perfect || f.semstat) && PAIR[f.exam]) { const m = docs.find(x => x.exam === PAIR[f.exam] && x.subject === f.subject); if (m) { if (f.diff) m.fdiff = f.diff; if (f.semstat) m.fsemstat = { ab: f.semstat.ab, cuts: f.ach || [90, 80, 70, 60] }; if (f.perfect) m.fperfect = parseInt(f.perfect) || 0; } }
+    for (const f of docs) if ((f.diff || f.perfect || f.semstat) && PAIR[f.exam]) { const m = docs.find(x => x.exam === PAIR[f.exam] && x.subject === f.subject); if (m) { if (f.diff) m.fdiff = f.diff; if (f.semstat) m.fsemstat = { ab: f.semstat.ab, cuts: f.ach || [90, 80, 70, 60], at: f.semstat.at }; if (f.perfect) m.fperfect = parseInt(f.perfect) || 0; } }
     if (j.validation) $("validation").textContent = `계산 방법 검증: 이미 아는 실제 컷 ${j.validation.total}개를 하나씩 숨기고 나머지 정보로 맞혀 봤더니 ${j.validation.coverage}개가 90% 범위 안에 들어왔어요 (평균 오차 ${j.validation.mae}점).` + (j.validation.note ? " " + j.validation.note : "");
     const when = fmt(j.updated);
     $("asof").textContent = when ? `${when} 기준 등급컷` : "등급컷 기준 시각 미정";
