@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>오송고 등급컷 아카이브</title>
-<meta name="description" content="오송고 2학년을 위한 과목별 등급컷과 내 예상 등급 계산">
+<title>오송고 14회 등급컷 아카이브</title>
+<meta name="description" content="오송고 14회를 위한 등급컷 아카이브 · 과목별 등급컷과 내 예상 등급 계산">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d43d63'/%3E%3Ctext x='16' y='23' font-size='19' font-family='monospace' font-weight='700' text-anchor='middle' fill='white'%3E1%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="오송고 등급컷 아카이브">
-<meta property="og:title" content="오송고 2학년 등급컷 아카이브">
-<meta property="og:description" content="과목별 등급컷, 내 예상 등급과 확률 · 오송고 2학년 시험 기준">
+<meta property="og:site_name" content="오송고 14회 등급컷 아카이브">
+<meta property="og:title" content="오송고 14회 등급컷 아카이브">
+<meta property="og:description" content="과목별 등급컷, 내 예상 등급과 확률 · 오송고 14회를 위한 시험 기록">
 <meta property="og:url" content="https://bldoijoa01-lab.github.io/gradecut/">
 <meta property="og:image" content="https://bldoijoa01-lab.github.io/gradecut/og.png">
 <meta property="og:image:width" content="1200">
@@ -88,22 +88,23 @@ h1 span{color:var(--omr)}
 .ss-miss{margin:0;font-size:.78rem;color:var(--muted)}
 .board{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
 .board h2{margin:0;font-size:1rem}.board .ss-h small{display:block;color:var(--muted);font-size:.74rem;margin-top:2px}
-.brow{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--rule)}
+.brow{display:flex;flex-direction:column;gap:12px;padding:18px 0 4px;border-top:1px solid var(--rule)}
 .brow:first-of-type{border-top:0;padding-top:0}
-.bh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.bh b{font-size:.95rem}.bh small{color:var(--muted);font-size:.72rem}
-.bbar{position:relative;height:26px;border-radius:8px;overflow:visible;background:var(--rule)}
-.bbar>i{position:absolute;top:0;bottom:0}.bbar>i:first-child{border-radius:8px 0 0 8px}
-.bbar>i.edge{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
-.bbar>i.bmine{width:0;background:none;top:-5px;bottom:-5px}
-.bmine::before{content:"";position:absolute;left:-1.5px;top:0;bottom:0;width:3px;background:var(--me);border-radius:2px;box-shadow:0 0 0 2px var(--surface)}
-.bmine b{position:absolute;left:50%;top:-17px;transform:translateX(-50%);font:600 .68rem var(--mono);color:var(--me);white-space:nowrap}
-.bscale{display:flex;justify-content:space-between;font:.66rem var(--mono);color:var(--muted)}
-.bleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem}
-.bl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.bl.g1 i{background:var(--g1)}.bl.g2 i{background:var(--g2)}.bl.g3 i{background:var(--g3)}.bl.g4 i{background:var(--g4)}
-.bl small{color:var(--muted);font-size:.7rem}
-.bnow{font-size:.8rem;font-weight:700;color:var(--me)}
-.chip.semtab{margin-right:2px}
+.board{--b1:var(--omr);--b2:color-mix(in srgb,var(--omr) 58%,var(--surface));--b3:color-mix(in srgb,var(--omr) 33%,var(--surface));--b4:color-mix(in srgb,var(--omr) 17%,var(--surface));--b5:var(--rule)}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bh>div{min-width:0}.bh b{font-size:.95rem}.bh small{display:block;color:var(--muted);font-size:.72rem}
+.bnow{flex:none;font-size:.76rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.bnow b{font-family:var(--mono);font-size:1.5rem;font-weight:600;color:var(--ink);margin-right:1px;vertical-align:-2px}
+.bnow.top b,.bnow.top{color:var(--omr)}
+.bbar{position:relative;height:8px;margin:2px 0}
+.bbar>i{position:absolute;top:0;bottom:0}.bbar>i:first-child{border-radius:99px 0 0 99px}.bbar>i:last-of-type:not(.bmine),.bbar>i:has(+.bmine){border-radius:0 99px 99px 0}
+.bbar>i.bmine{top:50%;bottom:auto;width:16px;height:16px;margin:-8px 0 0 -8px;box-sizing:border-box;border-radius:50%;background:var(--surface);border:4px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.bcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bcut{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px;border-radius:10px;background:var(--soft,var(--bg));border:1px solid transparent}
+.bcut.on{border-color:var(--omr);background:var(--omr-soft)}
+.bcut span{font-size:.68rem;color:var(--muted);white-space:nowrap}.bcut span i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.bcut b{font-family:var(--mono);font-size:1rem;font-weight:600}.bcut b em{font-style:normal;font-size:.7rem;color:var(--muted);margin-left:1px}
+.bcut small{font-size:.64rem;color:var(--muted);white-space:nowrap}
 .bextra{border-top:1px solid var(--rule);padding-top:10px}.bextra>summary{cursor:pointer;font-size:.82rem;color:var(--muted);margin-bottom:10px}
 .sum-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 .sum-avg small{display:block;font-size:.72rem;color:var(--muted);letter-spacing:.05em}
@@ -256,23 +257,7 @@ h1 span{color:var(--omr)}
 .goal span b{font-family:var(--mono);font-weight:600}
 .goal span.keep{border-color:var(--rule);color:var(--ink)}
 .goal span small{color:var(--muted);font-size:.92em}
-.chip.soon{border-style:dashed;color:var(--muted)}
-.promo{margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:16px;border-radius:14px;color:#fff;background:linear-gradient(135deg,#d43d63,#8a4fd1);box-shadow:0 6px 20px rgba(212,61,99,.25)}
-.promo-t{flex:1 1 240px;min-width:0}
-.promo-t b{font-size:1.15rem;margin-left:6px}
-.promo-t p{margin:4px 0 0;font-size:.84rem;opacity:.95;word-break:keep-all}
-.promo-tag{font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:999px;background:#fff;color:#d43d63;vertical-align:2px}
-.promo-b{display:flex;align-items:center;gap:6px}
-.promo .btn{background:#fff;color:#d43d63}
-.promo .icon{color:#fff;opacity:.85}
-.promo .icon:hover{border-color:rgba(255,255,255,.5);color:#fff}
-.chip.soon em.open,.chip.fin em.open{background:var(--omr);color:var(--on-fill)}
-@media (prefers-reduced-motion:no-preference){.chip.soon em.open,.chip.fin em.open{animation:blink 1.6s ease-in-out infinite}}
-@keyframes blink{50%{opacity:.45}}
 .sum-go{font:inherit;font-size:.86rem;font-weight:700;padding:10px 12px;border-radius:10px;border:1.5px dashed var(--omr);background:none;color:var(--omr);cursor:pointer;text-align:center}
-.chip.fin em.open{font-style:normal;font-size:.68rem;font-weight:700;margin-left:6px;padding:1px 6px;border-radius:999px}
-.chip.soon em{font-style:normal;font-size:.68rem;font-weight:700;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--omr-soft);color:var(--omr)}
-.chip.soon[aria-pressed="true"]{background:var(--surface);border-color:var(--omr);color:var(--ink)}
 .soonbox{padding:40px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
 .soonbox b{font-family:var(--mono);font-size:1.3rem;letter-spacing:.12em;color:var(--omr)}
 .soonbox p{margin:0;color:var(--muted);font-size:.88rem;max-width:30em;text-wrap:balance;word-break:keep-all}
@@ -583,31 +568,64 @@ input{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border
 .alias{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:4px}
 @media (prefers-reduced-motion:no-preference){.chip,.icon{transition:background .15s,border-color .15s}}
 
-/* ===== 디자인 레이어: 배경 빛, 떠 있는 카드, 그라데이션 포인트 ===== */
-:root{--violet:#8a4fd1;--shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.06);--shadow-lg:0 2px 4px rgba(16,24,40,.05),0 14px 32px rgba(16,24,40,.10)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--violet:#b48cff;--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.35);--shadow-lg:0 2px 6px rgba(0,0,0,.4),0 16px 36px rgba(0,0,0,.45)}}
-:root[data-theme="dark"]{--violet:#b48cff;--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.35);--shadow-lg:0 2px 6px rgba(0,0,0,.4),0 16px 36px rgba(0,0,0,.45)}
-body{background:radial-gradient(900px 420px at -10% -8%,color-mix(in srgb,var(--omr) 16%,transparent),transparent 65%),radial-gradient(800px 420px at 110% -4%,color-mix(in srgb,var(--violet) 14%,transparent),transparent 65%),var(--bg);background-repeat:no-repeat}
-h1 span{background:linear-gradient(90deg,var(--omr),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.summary,.picker,.mytools,.news{border-radius:16px;box-shadow:var(--shadow)}
+/* ===== 디자인 레이어: 평평한 면 + 얇은 선, 포인트 색은 분홍 하나 ===== */
+:root{--violet:var(--omr);--shadow:0 1px 2px rgba(16,24,40,.05);--shadow-lg:0 4px 14px rgba(16,24,40,.08);--soft:#f3f4f7;--r:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--soft:#222834;--shadow:none;--shadow-lg:0 4px 14px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--soft:#222834;--shadow:none;--shadow-lg:0 4px 14px rgba(0,0,0,.35)}
+body{letter-spacing:-.005em}
+/* 머리말 */
+header{gap:2px}
+.school{background:none;color:var(--omr);padding:0;font-size:.8rem;letter-spacing:.02em}
+h1{font-size:1.75rem;letter-spacing:-.035em}
+h1 span{color:inherit}
+.sub{font-size:.82rem}
+.metaline{margin-top:4px}
+.asof{background:none;border:0;padding:0;margin:0;color:var(--muted);font-size:.78rem}
+.themes{border:0;background:var(--soft);box-shadow:none;padding:3px}
+.themes button{font-size:0;gap:0;padding:7px 10px;color:var(--muted)}
+.themes button svg{width:15px;height:15px}
+.themes button[aria-pressed="true"]{color:var(--ink)}
+.themes .thumb{background:var(--surface);box-shadow:0 1px 3px rgba(16,24,40,.18)}
+/* 탭: 학년은 회색 홈 안의 흰 알약, 시험은 밑줄 */
+.tabs .gtabs{background:var(--soft);border:0;box-shadow:none;border-radius:12px;padding:3px}
+.tabs .gtab{border-radius:9px;padding:8px 6px;font-size:.92rem}
+.tabs .gtab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+.tabs .chips{gap:18px;border-bottom:1px solid var(--rule);flex-wrap:nowrap;overflow-x:auto}
+.tabs .chip{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;padding:8px 1px;font-size:.92rem;color:var(--muted);white-space:nowrap;margin-bottom:-1px}
+.tabs .chip[aria-pressed="true"]{background:none;color:var(--ink);font-weight:700;border-bottom-color:var(--omr);box-shadow:none}
+.tabs .chip:focus-visible{outline-offset:-2px}
+/* 카드 */
+.summary,.picker,.mytools,.news,.row,.row:last-child,.board,#rows>.soonhead,#rows>.plan,#rows>.empty,#rows>.soonbox{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);box-shadow:var(--shadow)}
+.summary .board{box-shadow:none}
+.row,.row:last-child{padding:18px 16px}
+.sum-avg b i{font-style:normal}
 .sheet{background:none;border:0;border-radius:0;box-shadow:none}
-.sheet-head{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--omr);border-radius:12px;margin-bottom:14px;box-shadow:var(--shadow)}
-#rows{display:flex;flex-direction:column;gap:14px}
-.row,.row:last-child{background:var(--surface);border:1px solid var(--rule);border-radius:18px;box-shadow:var(--shadow);padding:16px}
-#rows>.soonhead,#rows>.plan,#rows>.empty,#rows>.soonbox{background:var(--surface);border:1px solid var(--rule);border-radius:18px;box-shadow:var(--shadow)}
-.gb{border-radius:16px}
-.gb.g1:not(.part){background:linear-gradient(135deg,var(--omr),var(--violet));border-color:transparent;box-shadow:0 6px 16px color-mix(in srgb,var(--omr) 35%,transparent)}
-.sum-avg b .cnt{font-style:normal;background:linear-gradient(90deg,var(--omr),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.gp-big b{background:linear-gradient(90deg,var(--omr),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.gprob{background:linear-gradient(135deg,var(--omr-soft),color-mix(in srgb,var(--violet) 10%,var(--surface)))}
-.btn{background:linear-gradient(135deg,var(--omr),color-mix(in srgb,var(--omr) 70%,var(--violet)));box-shadow:0 4px 12px color-mix(in srgb,var(--omr) 30%,transparent)}
-.btn.ghost{background:none;box-shadow:none}
-.chip[aria-pressed="true"]{background:linear-gradient(135deg,var(--omr),color-mix(in srgb,var(--omr) 65%,var(--violet)));border-color:transparent;box-shadow:0 4px 12px color-mix(in srgb,var(--omr) 28%,transparent)}
-.promo{background:linear-gradient(120deg,#d43d63,#8a4fd1,#d43d63);background-size:220% 220%}
+.sheet-head{border:0;padding:0 2px;margin-bottom:10px}
+.sheet-head b{font-size:1.02rem;letter-spacing:-.02em}
+#rows{display:flex;flex-direction:column;gap:12px}
+/* 과목 카드 속 */
+.gb{border-radius:12px;border-width:1.5px;width:56px;height:56px}
+.gb.g1:not(.part){background:var(--omr);border-color:transparent}
+.cell{background:var(--soft);border-color:transparent;border-radius:10px;padding:8px 4px}
+.cell.me{background:color-mix(in srgb,var(--me) 8%,var(--surface))}
+.nocut{border:0;background:var(--soft);border-radius:10px}
+.myin{border-style:solid;border-width:1px;border-color:color-mix(in srgb,var(--me) 40%,var(--rule));border-radius:8px}
+.gprob{background:var(--soft)}
+.sem,.qg,.more{border-radius:10px}
+/* 버튼·제보 */
+.btn{background:var(--omr);box-shadow:none;border-radius:10px}
+.btn.ghost{background:none}
+.cta{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);box-shadow:var(--shadow)}
+.cta b{color:var(--ink)}
+.tbtn{border:0;background:var(--soft);color:var(--ink);font-weight:500;font-size:.76rem}
+.tbtn svg{color:var(--muted)}
+.tbtn.danger{background:var(--soft);color:var(--bad)}
+.tbtn.danger svg{color:var(--bad)}
+.tbtn[aria-expanded="true"] svg{color:inherit}
 
 /* ===== 모션: 처음 열 때(body.intro)와 값이 바뀔 때(.fresh)만, '동작 줄이기'면 없음 ===== */
 @media (prefers-reduced-motion:no-preference){
-  body.intro header,body.intro .wrap>section,body.intro .wrap>.chips,body.intro .wrap>footer{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+  body.intro header,body.intro .tabs,body.intro .layout section,body.intro .wrap>footer{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
   body.intro .wrap>:nth-child(2){animation-delay:.06s}body.intro .wrap>:nth-child(3){animation-delay:.12s}body.intro .wrap>:nth-child(4){animation-delay:.18s}
   body.intro .wrap>:nth-child(5){animation-delay:.24s}body.intro .wrap>:nth-child(6){animation-delay:.3s}body.intro .wrap>:nth-child(n+7){animation-delay:.36s}
   body.intro .row{animation:rise .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.35s + var(--i,0) * 70ms)}
@@ -619,18 +637,53 @@ h1 span{background:linear-gradient(90deg,var(--omr),var(--violet));-webkit-backg
   .row.fresh .gb{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
   .row,.summary,.picker,.mytools,.news,.tile,.tbtn,.chip,.pchip,.btn,.cell{transition:transform .18s ease,box-shadow .18s ease,background-color .2s,border-color .2s}
   button:active,.tbtn:active,.chip:active,.pchip:active{transform:scale(.96)}
-  .promo{animation:flow 9s ease-in-out infinite}
   .strip .dot{transition:left .45s cubic-bezier(.2,.7,.2,1)}
 }
 @media (prefers-reduced-motion:no-preference) and (hover:hover){
-  .row:hover,.summary:hover,.news:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
-  .tile:hover,.tbtn:hover{transform:translateY(-2px)}
+  .news:hover,.row:hover{box-shadow:var(--shadow-lg)}
+  .tile:hover,.tbtn:hover{filter:brightness(.97)}
 }
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 @keyframes grow-y{from{transform:scaleY(0)}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0 round 6px)}to{clip-path:inset(0 0 0 0 round 6px)}}
 @keyframes pop{0%{transform:scale(.82)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
-@keyframes flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+/* ===== 탭: 학년(2·3학년·내신) → 그 안의 시험 ===== */
+.tabs{display:flex;flex-direction:column;gap:10px}
+.gtabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--rule);box-shadow:var(--shadow)}
+.gtab{font:inherit;font-size:.95rem;font-weight:700;padding:9px 6px;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer}
+.gtab small{font-size:.68rem;font-weight:500;margin-left:5px}
+.gtab[aria-pressed="true"]{background:linear-gradient(135deg,var(--omr),color-mix(in srgb,var(--omr) 65%,var(--violet)));color:var(--on-fill)}
+.gtab:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+.chips:empty{display:none}
+
+/* ===== 배치: 휴대폰은 한 줄, 태블릿은 과목 두 칸, 넓은 화면은 옆칸 + 본문 ===== */
+.layout{display:flex;flex-direction:column;gap:22px}
+.side,.content{display:contents}
+.picker{order:1}#semsum{order:2}#summary{order:3}.mytools{order:4}.sheet{order:5}.cta{order:6}.news{order:7}
+@media (min-width:700px){
+  .wrap{max-width:960px}
+  #rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  #rows>.empty,#rows>.soonbox{grid-column:1/-1}
+}
+/* 과목 카드가 좁으면(두 칸 배치) 휴대폰처럼: 내 점수를 컷 아래 한 줄로 */
+.row{container-type:inline-size}
+@container (max-width:480px){
+  .cuts{grid-template-columns:repeat(4,1fr)}
+  .cell.me{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px}
+}
+@media (min-width:1000px){
+  .wrap{max-width:1320px;padding-left:28px;padding-right:28px}
+  .tabs{flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 18px}
+  .gtabs{flex:0 0 300px}
+  .layout{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start;gap:18px}
+  .side,.content{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+  .side>*{flex:none}
+  .side .cta{flex-direction:column;align-items:stretch}
+  .side .cta>*{flex:none}
+  .side .news summary b{white-space:nowrap}
+  #rows{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+}
 </style>
 <script>
 // 화면 테마(자동/라이트/다크): 그리기 전에 적용해서 깜빡임 없게
@@ -640,33 +693,26 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
 <body>
 <main class="wrap">
   <header>
-    <p class="school">오송고 2학년을 위한</p>
+    <p class="school">오송고 14회를 위한</p>
     <div class="toprow"><h1>등급컷 <span>아카이브</span></h1><div class="themes" id="theme" role="group" aria-label="화면 테마"><span class="thumb" aria-hidden="true"></span><button type="button" data-theme-set="auto" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>자동</button><button type="button" data-theme-set="light" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>라이트</button><button type="button" data-theme-set="dark" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="currentColor"/></svg>다크</button></div></div>
-  <section class="promo" id="promo" aria-label="기말고사 오픈" hidden>
-      <div class="promo-t"><span class="promo-tag">OPEN</span><b id="promoTitle">기말고사 오픈!</b><p id="promoText">기말 점수를 넣으면 이번 기말 등수와 학기말 1등급 확률을 바로 알려드려요. 컷이 올라오면 실제 값으로 바뀌어요.</p></div>
-      <div class="promo-b"><button class="btn" type="button" data-goexam="open" id="promoGo">기말 보러 가기 →</button><button class="icon" type="button" id="promoClose" aria-label="배너 닫기">닫기</button></div>
-    </section>
-    <p class="sub">오송고 2학년 시험 기준 · 학생들이 모은 정보예요 (학교 공식 자료 아님)</p>
+    <p class="sub">2학년 때 시험부터 차곡차곡 · 학생들이 모은 정보예요 (학교 공식 자료 아님)</p>
     <div class="metaline"><p class="asof" id="asof">등급컷 불러오는 중</p>
       <details class="about"><summary>ⓘ 안내</summary><div>
         <p>5등급제 기준 · 1컷 상위 10% · 2컷 34% · 3컷 66% · 4컷 90%</p>
-        <p>오송고등학교 2학년 시험 기준이에요. 다른 학교나 다른 학년의 등급컷과는 달라요.</p>
+        <p>오송고등학교 14회가 본 시험의 기록이에요. 다른 학교나 다른 회차의 등급컷과는 달라요.</p>
         <p>각 과목의 '내 점수' 칸에 점수를 입력하면 내 등급과 평균이 계산돼요. 점수는 이 기기의 브라우저에만 저장되고, 아무에게도 전송되지 않아요.</p>
         <p>문항 배점의 합으로 만들 수 없는 점수나, 이미 알려진 인원과 안 맞는 점수(예: 100점 1명·95.8점 2등이면 그 사이)는 빨간 칸으로 알려 주고 계산에 안 써요. 성적표의 '받은점수'(소수점 있는 값)를 그대로 넣어 주세요. 부분점수 때문에 맞는 점수가 막히면 제보해 주세요.</p>
       </div></details></div>
   </header>
 
-  <section class="cta" id="cta" aria-label="정보 제보"></section>
+  <nav class="tabs" aria-label="화면 선택">
+    <div class="gtabs" id="gtabs" role="group" aria-label="학년"></div>
+    <div class="chips" id="chips" role="group" aria-label="시험 선택"></div>
+  </nav>
 
-  <section class="news" id="news" aria-label="최근 업데이트" hidden></section>
-
-  <div class="chips" id="chips" role="group" aria-label="시험 선택"></div>
-
+  <div class="layout">
+  <aside class="side">
   <section class="picker" id="picker" aria-label="내 선택과목"></section>
-
-  <section class="summary semsum" id="semsum" hidden></section>
-
-  <section class="summary" id="summary" hidden></section>
 
   <section class="mytools" aria-label="내 점수 관리">
     <div class="mt-h"><b>내 점수</b><small>이 기기 브라우저에만 저장돼요</small></div>
@@ -689,10 +735,21 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     <div class="clearask" id="clearAsk" hidden><p>넣은 점수, 수행 점수를 모두 지울까요? 되돌릴 수 없어요.</p><div class="move-r"><button class="btn danger" type="button" id="clearYes">모두 지우기</button><button class="btn ghost" type="button" id="clearNo">취소</button></div></div>
   </section>
 
+  <section class="cta" id="cta" aria-label="정보 제보"></section>
+
+  <section class="news" id="news" aria-label="최근 업데이트" hidden></section>
+  </aside>
+  <div class="content">
+  <section class="summary semsum" id="semsum" hidden></section>
+
+  <section class="summary" id="summary" hidden></section>
+
   <section class="sheet" aria-live="polite">
     <div class="sheet-head"><b id="examTitle">불러오는 중…</b><small id="count"></small></div>
     <div id="rows"><div class="empty">등급컷을 불러오는 중이에요.</div></div>
   </section>
+  </div>
+  </div>
 
   <footer class="foot">
     <p><span id="updated"></span> · 컷 옆 ?는 추정치, ↑는 '이상'이라는 뜻이에요.</p>
@@ -1045,28 +1102,29 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (!items.length) return `<div class="board"><p class="ss-miss">아직 계산할 수 있는 과목이 없어요.</p></div>`;
     const barOf = b => {
       const { lo, hi, cuts } = b, pc = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
-      let cur = lo; const pts = [];
-      for (let g = 3; g >= 0; g--) { const e = Math.max(cur, Math.min(hi, cuts[g].edge)), sf = Math.max(e, Math.min(hi, cuts[g].safe)); pts.push([e, sf, g + 1]); cur = sf; }
+      const r1 = v => esc(num(Math.round(v * 10) / 10));
+      // 아래 등급부터: 확실한 구간은 그 등급 색, 경계 [edge, safe]는 두 색을 빗금으로 섞음
       const segs = []; let at = lo;
-      pts.forEach(([e, sf, g]) => {   // g등급의 경계 구간 [e, sf]: 아래 등급(g+1) 색에서 g등급 색으로 번짐
-        if (e > at) segs.push([at, e, `var(--g${g + 1})`]);
-        if (sf > e) segs.push([e, sf, `linear-gradient(90deg,var(--g${g + 1}),var(--g${g}))`, "edge"]);
+      for (let g = 4; g >= 1; g--) {
+        const c = cuts[g - 1], e = Math.max(at, Math.min(hi, c.edge)), sf = Math.max(e, Math.min(hi, c.safe));
+        if (e > at) segs.push([at, e, `var(--b${g + 1})`]);
+        if (sf > e) segs.push([e, sf, `repeating-linear-gradient(135deg,var(--b${g}) 0 3px,var(--b${g + 1}) 3px 6px)`]);
         at = sf;
-      });
-      if (hi > at) segs.push([at, hi, "var(--g1)"]);
-      const mine = b.mine != null ? `<i class="bmine" style="left:${pc(b.mine)}%"><b>${esc(num(Math.round(b.mine * 10) / 10))}</b></i>` : "";
-      const mg = b.mine == null ? "" : (() => { const g = b.cuts.findIndex(c => b.mine >= c.sum) + 1, k = g || 5, c = g ? b.cuts[g - 1] : null; return `<span class="bnow g${k}">내 ${esc(num(Math.round(b.mine * 10) / 10))}점 → ${k}등급${c ? (b.mine >= c.safe ? " 안정권" : b.mine >= c.edge ? " 경계" : "") : ""}</span>`; })();
-      const legend = [0, 1, 2, 3].map(g => { const c = cuts[g];
-        return `<span class="bl g${g + 1}"><i></i><b>${g + 1}등급</b> ${b.rough ? `${esc(num(c.sum))}↑` : `${c.safe}↑ <small>경계 ${c.edge}~${c.safe}</small>`}</span>`; }).join("");
-      return `<div class="brow"><div class="bh"><b>${esc(b.name)}</b><small>${b.cr ? b.cr + "학점 · " : ""}${b.rough ? "학기말 원점수 · 선생님 컷을 평균으로 보정" : b.real ? "실제 컷 반영" : "추정"}</small></div>
-        <div class="bbar" role="img" aria-label="${esc(b.name)} 등급컷 막대">${segs.map(([a, z, bg, ed]) => `<i class="${ed || ""}" style="left:${pc(a)}%;width:${pc(z) - pc(a)}%;background:${bg}"></i>`).join("")}${mine}</div>
-        <div class="bscale"><span>${lo}</span><span>${hi}</span></div>
-        <div class="bleg">${legend}</div>${mg}</div>`;
+      }
+      if (hi > at) segs.push([at, hi, "var(--b1)"]);
+      const has = b.mine != null, g = has ? cuts.findIndex(c => b.mine >= c.sum) + 1 : 0, mk = has ? g || 5 : 0, mc = g ? cuts[g - 1] : null;
+      const verdict = has ? `<span class="bnow${mk <= 2 ? " top" : ""}"><b>${mk}</b>등급${mc ? (b.mine >= mc.safe ? " 안정권" : b.mine >= mc.edge ? " 경계" : "") : ""}</span>` : "";
+      const mine = has ? `<i class="bmine" style="left:${pc(b.mine)}%"></i>` : "";
+      const cells = [0, 1, 2, 3].map(i => { const c = cuts[i], v = b.rough ? c.sum : c.safe;
+        return `<div class="bcut${mk === i + 1 ? " on" : ""}"><span><i style="background:var(--b${i + 1})"></i>${i + 1}등급</span><b>${r1(Math.max(0, v))}<em>↑</em></b>${!b.rough && c.safe > Math.max(0, c.edge) ? `<small>경계 ${r1(Math.max(0, c.edge))}~</small>` : ""}</div>`; }).join("");
+      return `<div class="brow"><div class="bh"><div><b>${esc(b.name)}</b><small>${b.cr ? b.cr + "학점 · " : ""}${b.rough ? "학기말 원점수 · 선생님 컷을 평균으로 보정" : b.real ? "실제 컷 반영" : "추정"}${has ? ` · 내 ${b.rough ? "원점수" : "합계"} ${r1(b.mine)}` : ""}</small></div>${verdict}</div>
+        <div class="bbar" role="img" aria-label="${esc(b.name)} 등급컷 막대">${segs.map(([a, z, bg]) => `<i style="left:${pc(a)}%;width:${pc(z) - pc(a)}%;background:${bg}"></i>`).join("")}${mine}</div>
+        <div class="bcuts">${cells}</div></div>`;
     };
     const bars = items.map(barOf).join("") + (extra.length ? `<details class="bextra"><summary>내가 고르지 않은 과목 ${extra.length}개 · ${extra.map(x => esc(x.name)).join(" · ")}</summary>${extra.map(barOf).join("")}</details>` : "");
-    return `<div class="board"><div class="ss-h"><div><h2>학기말 등급 막대</h2><small>점수가 막대의 어느 색에 들어가는지로 학기말 등급을 봐요 · 수행 만점 가정 · 섞인 색 구간은 경계(애매한 구간)</small></div></div>
+    return `<div class="board"><div class="ss-h"><div><h2>학기말 등급 막대</h2><small>수행 만점 가정 · 진할수록 높은 등급 · 빗금은 경계(애매한 구간)</small></div></div>
       ${bars}${bad.length ? `<p class="ss-miss">아직 못 그린 과목: ${bad.map(esc).join(" · ")}</p>` : ""}
-      <p class="ss-miss">합계 막대는 내 수행이 만점일 때 기준이에요(수행 1점 = 합계 4점; 과목마다 반영 비율이 다르면 그에 따름). 막대 위 파란 표시가 내 중간+기말 합계예요.</p></div>`;
+      <p class="ss-miss">합계 막대는 내 수행이 만점일 때 기준이에요(수행 1점 = 합계 4점; 과목마다 반영 비율이 다르면 그에 따름). 막대의 동그라미가 내 위치예요.</p></div>`;
   }
 
   // 학기말 한눈에: 과목마다 중간·기말·수행으로 학기말 최종 원점수(수행+(중간+기말)/4)와 예상 등급을 모아서 보여 줌
@@ -1576,7 +1634,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     if (key !== "2-2") return (NS_BASE[key] || []).map(x => row(x[0], x[1]));
     // 2-2는 지금 학기: 공통 과목 + 고른 선택과목
     const seen = new Set();
-    return docs.filter(d => /2학기 기말/.test(d.exam) && (d.common || (sel || []).includes(d.subject)) && !seen.has(d.subject) && seen.add(d.subject)).map(d => row(d.subject, parseFloat(d.cr) || 3));
+    return docs.filter(d => gradeOfExam(d.exam) === 2 && /2학기 기말/.test(d.exam) && (d.common || (sel || []).includes(d.subject)) && !seen.has(d.subject) && seen.add(d.subject)).map(d => row(d.subject, parseFloat(d.cr) || 3));
   }
   function nsAvg(rows) {
     let sum = 0, cr = 0;
@@ -1683,27 +1741,42 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     $("move").scrollIntoView({ block: "center", behavior: "smooth" });
   });
 
+  // 학년: 2026년 시험이 2학년, 2027년 시험이 3학년
+  const gradeOfExam = e => parseInt(e) - 2024;
+  const termKey = e => e.replace("중간", "1").replace("기말", "2");   // 시간 순: 중간 → 기말
+  let grade = null;
   function renderCore() {
     if (document.activeElement?.classList.contains("myin")) { renderWaiting = true; return; }
     renderWaiting = false;
-    const list = exams();
-    if (!current || (current !== SEM && current !== NS && !list.includes(current))) current = list.find(e => PAIR[e]) || list[0] || null;
-    const isSem = current === SEM, finEx = list.find(e => PAIR[e]) || null, ex = isSem ? finEx : current;
-    if (isSem && !finEx) current = list[0] || null;   // 처음 열면 기말(열려 있으면)부터
-    $("chips").innerHTML = (finEx ? list.flatMap(e => e === finEx ? [e, SEM] : [e]) : list).map(e => e === SEM ? `<button class="chip fin semtab" type="button" data-exam="${SEM}" aria-pressed="${isSem}">${SEM}<em class="open">한눈에</em></button>` :
-      `<button class="chip${PAIR[e] ? " fin" : ""}" type="button" data-exam="${esc(e)}" aria-pressed="${e === current}">${esc(e)}${PAIR[e] ? `<em class="open">기말 OPEN</em>` : ""}</button>`).join("")
-      + `<button class="chip" type="button" data-exam="${NS}" aria-pressed="${current === NS}">${NS}</button>`;
+    const all = exams();
+    if (current !== NS) {
+      if (grade == null) grade = all.length ? Math.max(...all.map(gradeOfExam)) : 3;
+      if (current && current !== SEM && all.includes(current)) grade = gradeOfExam(current);
+    }
+    const list = all.filter(e => gradeOfExam(e) === grade).sort((a, b) => termKey(a).localeCompare(termKey(b)));
+    const finEx = [...list].reverse().find(e => PAIR[e]) || null;
+    // 처음 열거나 학년을 바꾸면 기말(있으면)부터
+    if (current !== NS && !(current === SEM ? finEx : list.includes(current))) current = finEx || list[list.length - 1] || null;
+    const isSem = current === SEM, ex = isSem ? finEx : current;
+    const grades = [...new Set([2, 3, ...all.map(gradeOfExam)])].sort();
+    $("gtabs").innerHTML = grades.map(g => `<button class="gtab" type="button" data-grade="${g}" aria-pressed="${current !== NS && g === grade}">${g}학년${all.some(e => gradeOfExam(e) === g) ? "" : "<small>준비 중</small>"}</button>`).join("")
+      + `<button class="gtab" type="button" data-grade="${NS}" aria-pressed="${current === NS}">${NS}</button>`;
+    const chip = (v, label) => `<button class="chip" type="button" data-exam="${esc(v)}" aria-pressed="${v === current}">${esc(label)}</button>`;
+    $("chips").innerHTML = current === NS ? "" : list.map(e => chip(e, e.replace(/^\d+ /, ""))).join("") + (finEx ? chip(SEM, "학기말 한눈에") : "");
     if (current === NS) {
-      $("promo").hidden = true; $("picker").hidden = true; $("summary").innerHTML = ""; $("summary").hidden = true;
+      document.querySelector(".mytools").hidden = false; $("picker").hidden = true; $("summary").innerHTML = ""; $("summary").hidden = true;
       $("semsum").innerHTML = nsHtml(); $("semsum").hidden = false;
       $("examTitle").textContent = "내신"; $("count").textContent = ""; $("rows").innerHTML = "";
       return;
     }
-    const finOpen = list.find(e => PAIR[e]);
-    let promoClosed = false; try { promoClosed = localStorage.getItem("gradecut-promo-fin-closed") === "1"; } catch {}
-    $("promo").hidden = !finOpen || current === finOpen || isSem || promoClosed;
-    $("picker").hidden = false;
-    if (!ex) { $("examTitle").textContent = "아직 등급컷이 없어요"; $("rows").innerHTML = ""; return; }
+    $("picker").hidden = !ex;
+    document.querySelector(".mytools").hidden = !ex;
+    if (!ex) {   // 아직 시험이 없는 학년
+      $("semsum").hidden = true; $("summary").innerHTML = ""; $("summary").hidden = true;
+      $("examTitle").textContent = `${grade}학년`; $("count").textContent = "";
+      $("rows").innerHTML = `<div class="soonbox"><b>COMING SOON</b><p>${grade}학년 1학기 중간고사부터 여기에 모을게요. 시험 뒤에 컷·평균·점수와 석차를 제보해 주세요.</p></div>`;
+      return;
+    }
     const examDocs = docs.filter(d => d.exam === ex);
     const electives = examDocs.filter(d => !d.common).sort((a, b) => a.subject.localeCompare(b.subject, "ko"));
     const showPick = picking || !sel;
@@ -1723,14 +1796,14 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       const others = examDocs.filter(d => !(d.common || chosen.includes(d.subject))).sort((a, b) => a.subject.localeCompare(b.subject, "ko")).map(d => viewOf({ ...d, my: myScore(d.id), g: scores[d.id]?.g || "" }));
       $("semsum").innerHTML = ss + semBoardHtml(rows, others); $("semsum").hidden = false;
       $("summary").innerHTML = ""; $("summary").hidden = true;
-      $("examTitle").textContent = "학기말 예상 등급컷";
+      $("examTitle").textContent = `${grade}학년 학기말 예상 등급컷`;
       $("count").textContent = rows.length + "과목";
       $("rows").innerHTML = "";
       return;
     }
     $("summary").innerHTML = sum;
     $("summary").hidden = !sum;
-    $("examTitle").textContent = current;
+    $("examTitle").textContent = `${grade}학년 ${current.replace(/^\d+ /, "")}`;
     $("count").textContent = rows.length + "과목";
     $("rows").innerHTML = rows.map((d, ri) => {
       const cuts = d.c || [];
@@ -1853,6 +1926,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const bar = e.target.closest(".plot .b"); if (bar) { showBar(bar); return; }
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.exam) { current = t.dataset.exam; render(); }
+    else if (t.dataset.grade) { if (t.dataset.grade === NS) current = NS; else { grade = +t.dataset.grade; current = null; } render(); }
     else if (t.dataset.pick) {
       const n = t.dataset.pick; const cur = sel ? [...sel] : [];
       if (cur.includes(n)) sel = cur.filter(x => x !== n);
@@ -1875,8 +1949,6 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
       catch { $("status").textContent = "링크를 읽지 못했어요. 받은 링크 전체를 붙여넣어 주세요."; }
     }
     else if (t.id === "moveCopy") { const v = $("moveLink").value = moveLink(); $("moveWhat").textContent = moveWhat(); (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { $("status").textContent = "링크를 복사했어요. 다른 기기에서 열어 보세요."; }, () => { $("moveLink").select(); document.execCommand?.("copy"); $("status").textContent = "링크를 길게 눌러 복사해 주세요."; }); }
-    else if (t.dataset.goexam) { current = exams().find(e => PAIR[e]) || current; render(); document.querySelector(".sheet")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-    else if (t.id === "promoClose") { try { localStorage.setItem("gradecut-promo-fin-closed", "1"); } catch {} $("promo").hidden = true; }
     else if (t.dataset.qgapply) {
       const r = qgCalc(t.dataset.qgapply);
       if (!r) { $("status").textContent = "정답 번호를 먼저 넣어 주세요."; return; }
@@ -1963,7 +2035,7 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
     const OMR = "#c42f57", INK = "#1b2230", MUTED = "#5f687c", RULE = "#dfe3ea", SOFT = "#fbe7ec";
     const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
     c.fillStyle = "#f5f6f8"; c.fillRect(0, 0, W, H);
-    c.fillStyle = OMR; c.font = `700 24px ${sans}`; c.fillText("오송고 2학년", pad, 52);
+    c.fillStyle = OMR; c.font = `700 24px ${sans}`; c.fillText("오송고 14회", pad, 52);
     c.fillStyle = INK; c.font = `700 44px ${sans}`; c.fillText("등급컷", pad, 100);
     const w1 = c.measureText("등급컷 ").width; c.fillStyle = OMR; c.fillText("아카이브", pad + w1, 100);
     c.fillStyle = MUTED; c.font = `500 26px ${sans}`; c.fillText(`${S.exam} · 내 예상 등급`, pad, 140);

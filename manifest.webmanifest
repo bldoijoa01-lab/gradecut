@@ -1,7 +1,7 @@
 {
-  "name": "오송고 등급컷 아카이브",
+  "name": "오송고 14회 등급컷 아카이브",
   "short_name": "등급컷",
-  "description": "오송고 2학년을 위한 과목별 등급컷, 내 예상 등급과 확률, 기말 목표 계산기",
+  "description": "오송고 14회를 위한 과목별 등급컷, 내 예상 등급과 확률, 내신 계산",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

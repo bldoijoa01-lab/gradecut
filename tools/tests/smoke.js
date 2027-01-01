@@ -19,7 +19,7 @@ async function open(b, { width = 375, store = {}, scheme = 'light', reduce = 'no
   await p.addInitScript(s => { if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', 1); localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } }, store);
   await p.goto(BASE + url); await p.waitForSelector(url.includes('updates') ? '.day' : '.row', { state: 'attached' });
   // 첫 화면은 기말이 기본이라, 기존 테스트가 보던 중간 탭으로 맞춰 둠 (keepDefault면 그대로)
-  if (!keepDefault && !prep && !url) { await p.click('.chip >> text=2026 2학기 중간'); await p.waitForTimeout(150); }
+  if (!keepDefault && !prep && !url) { await p.click('[data-exam="2026 2학기 중간"]'); await p.waitForTimeout(150); }
   return p;
 }
 const scores = o => JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { my: v }])));
@@ -132,7 +132,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
     await p.route('**/cuts.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }));
     await p.addInitScript(s => { localStorage.setItem('gradecut-my-electives', '[]'); localStorage.setItem('gradecut-my-scores', s); }, scores({ '2026-2mid-calc': '70', '2026-2fin-calc': '90' }));
     await p.goto(BASE); await p.waitForSelector('.row', { state: 'attached' });
-    await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(200);
+    await p.click('[data-exam="2026 2학기 기말"]'); await p.waitForTimeout(200);
     check('가짜 기말: 중간 → 기말 비교(▲)', /▲/.test(await p.$eval('.cmp', e => e.innerText).catch(() => '')));
     await ctx.close();
   }
@@ -140,7 +140,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   // 6b. 기말 컷이 아직 없을 때: 기말 점수만 넣어도 이번 기말 등수·학기말 등수가 크게 나옴
   {
     const p = await open(b, { store: { 'gradecut-my-electives': '[]', 'gradecut-my-scores': scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '100' }) } });
-    await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(600);
+    await p.click('[data-exam="2026 2학기 기말"]'); await p.waitForTimeout(600);
     const h = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); const q = s => r.querySelector(s); const big = q('.finhero .sp-big b'); return { a: big?.innerText, ins: [...r.querySelectorAll('.finhero .semin label')].map(l => l.innerText.replace(/\s+/g, ' ')).join('|'), bar: !!q('.finhero .sp-bar'), t: r.innerText, tc: r.textContent, sz: big && parseFloat(getComputedStyle(big).fontSize) }; });
     check('기말 컷 없음: 학기말 1등급 확률(%)이 큰 숫자로 + 확률 막대', /^(\d+%|99% 이상|1% 미만)$/.test((h.a || '').replace(/\s+/g, ' ').trim()) && h.sz >= 30 && h.bar, `${h.a} / ${h.sz}px / bar ${h.bar}`);
     check('기말 탭에서 중간 점수·수행 점수를 같이 고칠 수 있음', /중간 점수/.test(h.ins) && /수행/.test(h.ins), h.ins);
@@ -166,7 +166,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
       await p.route('**/cuts.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }));
       await p.addInitScript(s => { localStorage.setItem('gradecut-my-electives', '[]'); localStorage.setItem('gradecut-my-scores', s); }, scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '90' }));
       await p.goto(BASE); await p.waitForSelector('.row', { state: 'attached' });
-      await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(500);
+      await p.click('[data-exam="2026 2학기 기말"]'); await p.waitForTimeout(500);
       const t = await p.evaluate(() => { const r = [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')); return r.querySelector('.finhero').textContent; });
       const n = +t.match(/기말 약\s*(\d+)\s*등/)[1]; const err = p.errs.join(' / '); await ctx.close(); return { n, t, err };
     };
@@ -185,7 +185,7 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
       await p.route('**/cuts.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(j) }));
       await p.addInitScript(s => { localStorage.setItem('gradecut-my-electives', '[]'); localStorage.setItem('gradecut-my-scores', s); }, scores({ '2026-2mid-calc': '94.5', '2026-2fin-calc': '90' }));
       await p.goto(BASE); await p.waitForSelector('.row', { state: 'attached' });
-      await p.click('.chip >> text=2026 2학기 기말'); await p.waitForTimeout(500);
+      await p.click('[data-exam="2026 2학기 기말"]'); await p.waitForTimeout(500);
       const t = await p.evaluate(() => [...document.querySelectorAll('.row')].find(e => e.innerText.includes('미적분')).textContent);
       const err = p.errs.join(' / '); await ctx.close(); return { t, err };
     };
@@ -200,10 +200,10 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   {
     const p = await open(b, { store: { 'gradecut-my-electives': sel(['경제']), 'gradecut-my-scores': scores({ '2026-2mid-calc': '77' }) } });
     await p.click('#moveBtn'); const link = await p.$eval('#moveLink', e => e.value);
-    const q = await (await b.newContext()).newPage(); await q.goto(link); await q.waitForSelector('.row', { state: 'attached' }); await q.click('.chip >> text=2026 2학기 중간');
+    const q = await (await b.newContext()).newPage(); await q.goto(link); await q.waitForSelector('.row', { state: 'attached' }); await q.click('[data-exam="2026 2학기 중간"]');
     check('옮기기 링크로 점수 복원', await q.$eval('#my-2026-2mid-calc', e => e.value) === '77');
     await q.context().close();
-    await p.click('[data-theme-set="dark"]'); await p.waitForTimeout(600); await p.reload(); await p.waitForSelector('.row', { state: 'attached' }); await p.click('.chip >> text=2026 2학기 중간');
+    await p.click('[data-theme-set="dark"]'); await p.waitForTimeout(600); await p.reload(); await p.waitForSelector('.row', { state: 'attached' }); await p.click('[data-exam="2026 2학기 중간"]');
     check('다크 테마 기억', await p.evaluate(() => document.documentElement.dataset.theme) === 'dark');
     const econ = await rowOf(p, '경제');
     check('경제: 추정 숨김 기본', /추정 컷 보기/.test(await econ.$eval('.acts', e => e.innerText)));
