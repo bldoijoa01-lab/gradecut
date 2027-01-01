@@ -637,6 +637,17 @@ h1 span{color:inherit}
 .semin .myin:not(.bad),.sem .myin:not(.bad),.ss-tbl .myin:not(.bad){background:var(--soft)}
 .tbtn{border-radius:16px}
 
+/* ===== 글래스: 위쪽 탭과 평균 등급 카드만 반투명 (과목 카드는 읽기 좋게 불투명) ===== */
+:root{--glass:rgba(255,255,255,.55);--glass-line:rgba(255,255,255,.85);--glow1:rgba(255,138,174,.42);--glow2:rgba(150,140,255,.34);--glow3:rgba(110,200,255,.30)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(255,255,255,.065);--glass-line:rgba(255,255,255,.13);--glow1:rgba(220,60,110,.30);--glow2:rgba(110,80,220,.28);--glow3:rgba(30,130,190,.22)}}
+:root[data-theme="dark"]{--glass:rgba(255,255,255,.065);--glass-line:rgba(255,255,255,.13);--glow1:rgba(220,60,110,.30);--glow2:rgba(110,80,220,.28);--glow3:rgba(30,130,190,.22)}
+body{background:radial-gradient(520px 420px at 0% 40px,var(--glow1),transparent 70%),radial-gradient(560px 480px at 100% 300px,var(--glow2),transparent 70%),radial-gradient(520px 460px at 10% 620px,var(--glow3),transparent 70%),var(--bg);background-repeat:no-repeat}
+.tabs .gtabs,#summary{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--glass-line);box-shadow:0 8px 28px rgba(60,40,90,.09),inset 0 1px 0 var(--glass-line)}
+.tabs .gtab[aria-pressed="true"]{background:var(--glass-line)}
+@media (min-width:700px){#summary .sum-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+#summary .tile{background:var(--glass)}#summary .tile.g1{background:var(--omr-soft)}
+@media (prefers-reduced-transparency:reduce){.tabs .gtabs,#summary{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
 /* ===== 모션: 처음 열 때(body.intro)와 값이 바뀔 때(.fresh)만, '동작 줄이기'면 없음 ===== */
 @media (prefers-reduced-motion:no-preference){
   body.intro header,body.intro .tabs,body.intro .layout section,body.intro .wrap>footer{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
