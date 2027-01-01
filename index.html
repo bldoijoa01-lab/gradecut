@@ -20,16 +20,16 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="등급컷">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
 /* Layout: one column, OMR-sheet feel — exam chips, then a ruled table where each subject gets a 0–100 strip with its cut lines */
 :root{
-  --bg:#f5f6f8; --surface:#ffffff; --ink:#1b2230; --muted:#5f687c; --rule:#dfe3ea;
+  --bg:#f2f4f6; --surface:#ffffff; --ink:#191f28; --muted:#5f687c; --rule:#e8ebee;
   --omr:#c42f57; --omr-soft:#fbe7ec; --me:#2a64c8;
   /* 글씨 색 대비 4.5:1 이상 (WCAG AA): 상태색(확정·주의·경고)과 진한 색 바탕 위 글씨(on-fill) */
   --ok:#157a42; --warn:#925a00; --bad:#b8322a; --on-fill:#fff;
-  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --sans:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"Noto Sans KR",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#12151b; --surface:#1a1f27; --ink:#e6e9ef; --muted:#9aa3b2; --rule:#2c3340;
@@ -568,15 +568,15 @@ input{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border
 .alias{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:4px}
 @media (prefers-reduced-motion:no-preference){.chip,.icon{transition:background .15s,border-color .15s}}
 
-/* ===== 디자인 레이어: 평평한 면 + 얇은 선, 포인트 색은 분홍 하나 ===== */
-:root{--violet:var(--omr);--shadow:0 1px 2px rgba(16,24,40,.05);--shadow-lg:0 4px 14px rgba(16,24,40,.08);--soft:#f3f4f7;--r:14px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--soft:#222834;--shadow:none;--shadow-lg:0 4px 14px rgba(0,0,0,.35)}}
-:root[data-theme="dark"]{--soft:#222834;--shadow:none;--shadow-lg:0 4px 14px rgba(0,0,0,.35)}
-body{letter-spacing:-.005em}
+/* ===== 디자인 레이어: 테두리 없이 둥글고 넉넉하게, 포인트 색은 분홍 하나 ===== */
+:root{--violet:var(--omr);--shadow:none;--shadow-lg:0 4px 14px rgba(16,24,40,.08);--soft:#f5f6f8;--track:#e6e9ed;--r:22px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--soft:#232a35;--track:#0b0d11;--shadow:none;--shadow-lg:0 4px 14px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--soft:#232a35;--track:#0b0d11;--shadow:none;--shadow-lg:0 4px 14px rgba(0,0,0,.35)}
+body{letter-spacing:-.005em;font-variant-numeric:tabular-nums}
 /* 머리말 */
 header{gap:2px}
 .school{background:none;color:var(--omr);padding:0;font-size:.8rem;letter-spacing:.02em}
-h1{font-size:1.75rem;letter-spacing:-.035em}
+h1{font-size:1.9rem;font-weight:800;letter-spacing:-.035em}
 h1 span{color:inherit}
 .sub{font-size:.82rem}
 .metaline{margin-top:4px}
@@ -587,12 +587,12 @@ h1 span{color:inherit}
 .themes button[aria-pressed="true"]{color:var(--ink)}
 .themes .thumb{background:var(--surface);box-shadow:0 1px 3px rgba(16,24,40,.18)}
 /* 탭: 학년은 회색 홈 안의 흰 알약, 시험은 밑줄 */
-.tabs .gtabs{background:var(--soft);border:0;box-shadow:none;border-radius:12px;padding:3px}
-.tabs .gtab{border-radius:9px;padding:8px 6px;font-size:.92rem}
+.tabs .gtabs{background:var(--track);border:0;box-shadow:none;border-radius:16px;padding:4px}
+.tabs .gtab{border-radius:13px;padding:10px 6px;font-size:.92rem}
 .tabs .gtab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.14)}
-.tabs .chips{gap:18px;border-bottom:1px solid var(--rule);flex-wrap:nowrap;overflow-x:auto}
-.tabs .chip{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;padding:8px 1px;font-size:.92rem;color:var(--muted);white-space:nowrap;margin-bottom:-1px}
-.tabs .chip[aria-pressed="true"]{background:none;color:var(--ink);font-weight:700;border-bottom-color:var(--omr);box-shadow:none}
+.tabs .chips{gap:6px;flex-wrap:nowrap;overflow-x:auto}
+.tabs .chip{border:0;border-radius:99px;background:none;box-shadow:none;padding:7px 15px;font-size:.9rem;color:var(--muted);white-space:nowrap}
+.tabs .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:700;box-shadow:none}
 .tabs .chip:focus-visible{outline-offset:-2px}
 /* 카드 */
 .summary,.picker,.mytools,.news,.row,.row:last-child,.board,#rows>.soonhead,#rows>.plan,#rows>.empty,#rows>.soonbox{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);box-shadow:var(--shadow)}
@@ -622,6 +622,20 @@ h1 span{color:inherit}
 .tbtn.danger{background:var(--soft);color:var(--bad)}
 .tbtn.danger svg{color:var(--bad)}
 .tbtn[aria-expanded="true"] svg{color:inherit}
+/* 둥근 모양: 카드는 선 없이 면으로만 구분 */
+.summary,.picker,.mytools,.news,.row,.row:last-child,.cta,#rows>.soonhead,#rows>.plan,#rows>.empty,#rows>.soonbox,.semsum .board{border:0}
+.summary,.picker,.mytools,.row,.row:last-child,.cta{padding:20px 18px}
+.news{padding-inline:18px}
+.semsum .board{background:var(--soft);padding:18px 14px}
+.semsum .board .bcut{background:var(--surface)}.semsum .board .bcut.on{background:var(--omr-soft)}
+.tile{border:0;background:var(--soft);border-radius:16px}.tile.g1{background:var(--omr-soft)}
+.gb,.btn,.cell,.myin{border-radius:14px}
+.myin{border-color:transparent;background:var(--surface);padding:7px 4px}
+.myin:not(.bad){box-shadow:inset 0 0 0 1px var(--rule)}
+.cell{padding:11px 4px}.cell b{font-size:1.15rem}.cell b.rng{font-size:.92rem}
+.cell.me{background:var(--soft)}.cell.me .myin:not(.bad){box-shadow:none}
+.semin .myin:not(.bad),.sem .myin:not(.bad),.ss-tbl .myin:not(.bad){background:var(--soft)}
+.tbtn{border-radius:16px}
 
 /* ===== 모션: 처음 열 때(body.intro)와 값이 바뀔 때(.fresh)만, '동작 줄이기'면 없음 ===== */
 @media (prefers-reduced-motion:no-preference){
@@ -2027,11 +2041,11 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   // 내 성적 요약을 이미지로: 캔버스에 직접 그림 (항상 밝은 배경)
   async function saveImage() {
     const S = lastSum; if (!S) return;
-    try { await Promise.all(["700 40px", "500 20px", "600 40px"].map(f => document.fonts.load(`${f} "IBM Plex Sans KR"`)).concat(document.fonts.load('600 40px "IBM Plex Mono"'))); } catch {}
+    try { await Promise.all(["700 40px", "500 20px", "600 40px"].map(f => document.fonts.load(`${f} "Noto Sans KR"`)).concat(document.fonts.load('600 40px "Noto Sans KR"'))); } catch {}
     const W = 1080, cols = 2, tw = 470, th = 150, gap = 20, pad = 50, top = 330;
     const rowsN = Math.ceil(S.tiles.length / cols), H = top + rowsN * (th + gap) + 110;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const c = cv.getContext("2d"), sans = '"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif', mono = '"IBM Plex Mono", ui-monospace, monospace';
+    const c = cv.getContext("2d"), sans = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif', mono = '"Noto Sans KR", ui-monospace, monospace';
     const OMR = "#c42f57", INK = "#1b2230", MUTED = "#5f687c", RULE = "#dfe3ea", SOFT = "#fbe7ec";
     const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
     c.fillStyle = "#f5f6f8"; c.fillRect(0, 0, W, H);
