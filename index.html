@@ -641,12 +641,18 @@ h1 span{color:inherit}
 :root{--glass:rgba(255,255,255,.55);--glass-line:rgba(255,255,255,.85);--glow1:rgba(255,138,174,.42);--glow2:rgba(150,140,255,.34);--glow3:rgba(110,200,255,.30)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(255,255,255,.065);--glass-line:rgba(255,255,255,.13);--glow1:rgba(220,60,110,.30);--glow2:rgba(110,80,220,.28);--glow3:rgba(30,130,190,.22)}}
 :root[data-theme="dark"]{--glass:rgba(255,255,255,.065);--glass-line:rgba(255,255,255,.13);--glow1:rgba(220,60,110,.30);--glow2:rgba(110,80,220,.28);--glow3:rgba(30,130,190,.22)}
-body{background:radial-gradient(520px 420px at 0% 40px,var(--glow1),transparent 70%),radial-gradient(560px 480px at 100% 300px,var(--glow2),transparent 70%),radial-gradient(520px 460px at 10% 620px,var(--glow3),transparent 70%),var(--bg);background-repeat:no-repeat}
+html{background:var(--bg)}
+body{background:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 420px at 0% 40px,var(--glow1),transparent 70%),radial-gradient(560px 520px at 100% 340px,var(--glow2),transparent 70%),radial-gradient(560px 520px at 5% 100%,var(--glow3),transparent 70%)}
+/* 카드는 살짝만 비치게. 배경이 부드러워 흐림 효과 없이도 같아 보이고, 휴대폰이 덜 버벅임 */
+.row,.row:last-child,.picker,.mytools,.news,.cta,#rows>.soonbox,#rows>.empty,.summary.semsum{background:color-mix(in srgb,var(--surface) 68%,transparent);border:1px solid var(--glass-line)}
+.row .cell,.row .nocut,.mytools .tbtn{background:color-mix(in srgb,var(--ink) 4.5%,transparent)}
+.row .cell .myin:not(.bad){background:var(--surface)}
 .tabs .gtabs,#summary{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--glass-line);box-shadow:0 8px 28px rgba(60,40,90,.09),inset 0 1px 0 var(--glass-line)}
 .tabs .gtab[aria-pressed="true"]{background:var(--glass-line)}
 @media (min-width:700px){#summary .sum-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 #summary .tile{background:var(--glass)}#summary .tile.g1{background:var(--omr-soft)}
-@media (prefers-reduced-transparency:reduce){.tabs .gtabs,#summary{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){.tabs .gtabs,#summary,.row,.row:last-child,.picker,.mytools,.news,.cta,.summary.semsum{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* ===== 모션: 처음 열 때(body.intro)와 값이 바뀔 때(.fresh)만, '동작 줄이기'면 없음 ===== */
 @media (prefers-reduced-motion:no-preference){
@@ -709,6 +715,23 @@ body{background:radial-gradient(520px 420px at 0% 40px,var(--glow1),transparent 
   .side .news summary b{white-space:nowrap}
   #rows{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
 }
+
+/* ===== 이어지는 움직임: 탭 전환, 펼치기, 누름 ('동작 줄이기'면 없음) ===== */
+@media (prefers-reduced-motion:no-preference){
+  html.vt-tab .tabs .gtab[aria-pressed="true"]{view-transition-name:grade-pill}
+  html.vt-tab .tabs .chip[aria-pressed="true"]{view-transition-name:exam-pill}
+  html.vt-tab::view-transition-group(*){animation-duration:.34s;animation-timing-function:cubic-bezier(.22,.8,.24,1)}
+  html.vt-tab::view-transition-old(root){animation:vt-out .16s ease both}
+  html.vt-tab::view-transition-new(root){animation:vt-in .34s cubic-bezier(.22,.8,.24,1) both}
+  .content.swap>*{animation:vt-in .34s cubic-bezier(.22,.8,.24,1)}
+  html{interpolate-size:allow-keywords}
+  details::details-content{block-size:0;overflow:clip;transition:block-size .32s cubic-bezier(.22,.8,.24,1),content-visibility .32s allow-discrete}
+  details[open]::details-content{block-size:auto}
+  .tabs .gtab,.tabs .chip,.pchip,.tbtn,.btn,.cell,.tile,.myin,.icon,.bcut{transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease,transform .16s ease,filter .2s ease}
+  .gtab:active,.icon:active{transform:scale(.96)}
+}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(10px)}}
 </style>
 <script>
 // 화면 테마(자동/라이트/다크): 그리기 전에 적용해서 깜빡임 없게
@@ -1938,6 +1961,19 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   };
   document.addEventListener("mouseover", tipSide);
   document.addEventListener("focusin", tipSide);
+  // 탭 전환: 선택 표시는 새 자리로 미끄러지고 내용은 겹쳐 넘어감. 지원 안 하는 브라우저는 내용만 살짝 떠오름
+  let swapping = 0;
+  function swap(change) {
+    const run = () => { change(); render(); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return run();
+    const root = document.documentElement;
+    if (!document.startViewTransition) {
+      run(); const c = document.querySelector(".content");
+      c.classList.remove("swap"); void c.offsetWidth; c.classList.add("swap"); return;
+    }
+    const me = ++swapping; root.classList.add("vt-tab");
+    document.startViewTransition(run).finished.finally(() => { if (me === swapping) root.classList.remove("vt-tab"); });
+  }
   // 분포 막대: 누르거나(휴대폰) 마우스를 올리면 아래 줄에 인원 표시
   const showBar = bar => {
     const chart = bar.closest(".chart"); if (!chart) return;
@@ -1950,8 +1986,8 @@ try { const t = localStorage.getItem("gradecut-theme"); if (t === "light" || t =
   document.addEventListener("click", e => {
     const bar = e.target.closest(".plot .b"); if (bar) { showBar(bar); return; }
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.exam) { current = t.dataset.exam; render(); }
-    else if (t.dataset.grade) { if (t.dataset.grade === NS) current = NS; else { grade = +t.dataset.grade; current = null; } render(); }
+    if (t.dataset.exam) swap(() => { current = t.dataset.exam; });
+    else if (t.dataset.grade) swap(() => { if (t.dataset.grade === NS) current = NS; else { grade = +t.dataset.grade; current = null; } });
     else if (t.dataset.pick) {
       const n = t.dataset.pick; const cur = sel ? [...sel] : [];
       if (cur.includes(n)) sel = cur.filter(x => x !== n);

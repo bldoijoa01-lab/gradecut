@@ -200,10 +200,10 @@ const scrollW = p => p.evaluate(() => document.documentElement.scrollWidth);
   {
     const p = await open(b, { store: { 'gradecut-my-electives': sel(['경제']), 'gradecut-my-scores': scores({ '2026-2mid-calc': '77' }) } });
     await p.click('#moveBtn'); const link = await p.$eval('#moveLink', e => e.value);
-    const q = await (await b.newContext()).newPage(); await q.goto(link); await q.waitForSelector('.row', { state: 'attached' }); await q.click('[data-exam="2026 2학기 중간"]');
+    const q = await (await b.newContext()).newPage(); await q.goto(link); await q.waitForSelector('.row', { state: 'attached' }); await q.click('[data-exam="2026 2학기 중간"]'); await q.waitForSelector('#my-2026-2mid-calc', { state: 'attached' });
     check('옮기기 링크로 점수 복원', await q.$eval('#my-2026-2mid-calc', e => e.value) === '77');
     await q.context().close();
-    await p.click('[data-theme-set="dark"]'); await p.waitForTimeout(600); await p.reload(); await p.waitForSelector('.row', { state: 'attached' }); await p.click('[data-exam="2026 2학기 중간"]');
+    await p.click('[data-theme-set="dark"]'); await p.waitForTimeout(600); await p.reload(); await p.waitForSelector('.row', { state: 'attached' }); await p.click('[data-exam="2026 2학기 중간"]'); await p.waitForTimeout(500);
     check('다크 테마 기억', await p.evaluate(() => document.documentElement.dataset.theme) === 'dark');
     const econ = await rowOf(p, '경제');
     check('경제: 추정 숨김 기본', /추정 컷 보기/.test(await econ.$eval('.acts', e => e.innerText)));
